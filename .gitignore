@@ -1,0 +1,12 @@
+# Secrets utilisateur (jamais commiter)
+secrets.json
+
+# Logs serveur
+.server.log
+
+# macOS
+.DS_Store
+
+# Backups locaux
+_backup/
+*.bak

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Force aucun cache : G-Dashboard doit toujours servir la dernière version -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>G-Dashboard — Command Center</title>
+
+  <!-- Polices : display géométrique, corps moderne, mono technique -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+  >
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- ============== HEADER ============== -->
+    <header class="header">
+      <div class="header__left">
+        <div class="header__brand">G-DASHBOARD <span style="opacity:.5">// COMMAND CENTER</span></div>
+        <div class="header__greeting" id="greeting">Bonjour</div>
+        <div class="header__intention" id="intention"></div>
+      </div>
+      <div class="header__right">
+        <div class="clock__time" id="clock-time">--<span class="sep">:</span>--</div>
+        <div class="clock__date" id="clock-date">—</div>
+      </div>
+    </header>
+
+    <!-- ============== BUSINESS STRIP (Finance + Pipeline) — EN HAUT ============== -->
+    <section id="biz-strip"></section>
+
+    <!-- ============== À FAIRE AUJOURD'HUI ============== -->
+    <section class="panel">
+      <div class="panel__title">
+        À faire aujourd'hui
+        <span class="count" id="today-count">0 tâches</span>
+        <button class="btn today-history-btn" id="today-history-btn" title="Voir les tâches faites dans le passé">📜 Historique</button>
+        <button class="btn today-add-btn" id="today-add-btn">+ Nouvelle tâche</button>
+      </div>
+      <div class="today">
+        <div class="today__col today__col--overdue">
+          <div class="today__head"><span>En retard</span> <span class="count" id="overdue-count">0</span></div>
+          <div id="overdue-list"></div>
+        </div>
+        <div class="today__col today__col--today">
+          <div class="today__head"><span>Aujourd'hui</span> <span class="count" id="due-today-count">0</span></div>
+          <div id="due-today-list"></div>
+        </div>
+        <div class="today__col today__col--upcoming">
+          <div class="today__head"><span>À venir</span> <span class="count" id="upcoming-count">0</span></div>
+          <div id="upcoming-list"></div>
+        </div>
+      </div>
+      <!-- Section discrète "Fait aujourd'hui" (rendu par app.js si ≥1 tâche cochée) -->
+      <div class="today-done" id="today-done"></div>
+    </section>
+
+    <!-- ============== TABS ============== -->
+    <!-- Pour ajouter un 2ème univers : ajoute ici un <button data-tab="xxx">
+         ET ajoute la <section data-universe="xxx"> plus bas. -->
+    <div class="tab-bar">
+      <div class="tabs" id="tabs">
+        <button class="tab" data-tab="adseen">Business</button>
+        <button class="tab" data-tab="personal">Personnel</button>
+      </div>
+      <div class="tab-bar__actions">
+        <button class="btn" id="export-btn">⇩ Exporter data.js</button>
+      </div>
+    </div>
+
+    <!-- ============== UNIVERS BUSINESS ============== -->
+    <section class="universe" data-universe="adseen">
+      <div class="universe__head">
+        <div class="universe__title" data-field="label">BUSINESS</div>
+        <div class="universe__subtitle" data-field="subtitle"></div>
+      </div>
+      <!-- Section SEO Ops (rendue par seo.js, sans top header) -->
+      <div class="seo__content"></div>
+      <!-- Cartes projets clients -->
+      <div class="seo__projects-label">Projets &amp; clients</div>
+      <div class="projects" data-projects="adseen"></div>
+    </section>
+
+    <!-- ============== UNIVERS PERSONNEL ============== -->
+    <section class="universe" data-universe="personal">
+      <div class="universe__head">
+        <div class="universe__title">PERSONNEL</div>
+        <div class="universe__subtitle">Discipline du jour — spirituel, santé, régularité</div>
+      </div>
+
+      <!-- Ligne 1 : Habitudes du jour + Séries (streaks) -->
+      <div class="personal-grid">
+        <div class="panel">
+          <div class="panel__title">
+            Rituel du jour
+            <span class="count" id="habits-count">0 / 0</span>
+            <button class="btn habits-add-btn" id="habits-add-btn">+ Habitude</button>
+          </div>
+          <div class="habits" id="habits"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">Séries actives</div>
+          <div class="streaks" id="streaks"></div>
+        </div>
+      </div>
+
+      <!-- Ligne 2 : Quran + Jeûne -->
+      <div class="personal-grid">
+        <div class="panel">
+          <div class="panel__title">Quran — Lecture & mémorisation</div>
+
+          <div class="quran__head">
+            <div class="quran__target" id="quran-target">—</div>
+            <div class="quran__surah" id="quran-surah">—</div>
+          </div>
+
+          <div class="quran__big">
+            <span id="quran-pages">0</span><span class="total" id="quran-total">/ 0 pages</span>
+          </div>
+
+          <div class="quran__bar progress">
+            <div class="progress__head">
+              <span>Progression globale</span>
+              <span class="progress__value" id="quran-percent">0%</span>
+            </div>
+            <div class="progress__bar"><div class="progress__fill" id="quran-fill"></div></div>
+          </div>
+
+          <div class="quran__history" id="quran-history"></div>
+          <div class="edit-hint">Clic sur un jour pour marquer / démarquer la lecture</div>
+
+          <div class="quran__edit">
+            <label for="quran-input">Mettre à jour pages lues :</label>
+            <input id="quran-input" type="number" min="0" step="1" placeholder="ex: 540">
+            <button class="btn" id="quran-save">Sauver</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">
+            Jeûne — mois en cours
+            <span class="count"><span class="fast__count" id="fast-count">0</span><span class="fast__count-label">JOURS</span></span>
+          </div>
+          <div class="fast-cal" id="fast-cal"></div>
+          <div style="margin-top:12px; font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.1em; color:var(--ink-faint); text-transform:uppercase;">
+            <span style="display:inline-block;width:8px;height:8px;background:rgba(96,165,250,0.4);border:1px solid var(--azure);margin-right:6px;vertical-align:middle;"></span> Recommandé
+            <span style="margin-left:14px;display:inline-block;width:8px;height:8px;background:var(--cyan);margin-right:6px;vertical-align:middle;box-shadow:0 0 8px var(--cyan);"></span> Jeûné
+          </div>
+        </div>
+      </div>
+
+      <!-- Ligne 3 : Marche + Programme sport -->
+      <div class="personal-grid">
+        <div class="panel">
+          <div class="panel__title">
+            Marche du jour
+            <span class="count" id="steps-percent">0%</span>
+          </div>
+
+          <div class="steps__head">
+            <div class="steps__current" id="steps-current">0</div>
+            <div class="steps__goal" id="steps-goal">/ — pas</div>
+          </div>
+
+          <div class="progress" style="margin-top:8px">
+            <div class="progress__bar"><div class="progress__fill" id="steps-fill"></div></div>
+          </div>
+
+          <div class="steps__bars" id="steps-bars"></div>
+
+          <div class="steps__edit">
+            <label for="steps-input">Pas du jour :</label>
+            <input id="steps-input" type="number" min="0" step="100" placeholder="ex: 7500">
+            <button class="btn" id="steps-save">Sauver</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__title">
+            Programme de la semaine
+            <span class="count" id="sport-week">0 / 0</span>
+          </div>
+          <div class="weekplan" id="weekplan"></div>
+        </div>
+      </div>
+
+      <!-- Ligne 4 : Mes formations (cours suivis) -->
+      <div class="panel">
+        <div class="panel__title">
+          Mes formations
+          <span class="count" id="courses-count">0 cours</span>
+          <button class="btn courses-add-btn" id="courses-add-btn">+ Nouveau cours</button>
+        </div>
+        <div class="courses" id="courses"></div>
+      </div>
+
+      <!-- Ligne 5 : Vue hebdomadaire des habitudes -->
+      <div class="panel">
+        <div class="panel__title">Régularité — 7 derniers jours</div>
+        <div class="habgrid" id="habgrid"></div>
+        <div class="edit-hint">Clic sur une case pour marquer / démarquer une habitude n'importe quel jour</div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ============== MODAL SEO (détail site / inbox) ============== -->
+  <div class="modal-backdrop seo-modal-backdrop" id="seo-modal-backdrop">
+    <div class="modal seo-modal" id="seo-modal">
+      <button class="modal__close" id="seo-modal-close" title="Fermer">×</button>
+      <div class="seo-modal__body"><!-- rendu par seo.js --></div>
+    </div>
+  </div>
+
+  <!-- ============== MODAL PROJET ============== -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" id="modal">
+      <button class="modal__close" id="modal-close" title="Fermer">×</button>
+      <div class="modal__head">
+        <span class="project__dot" id="modal-dot"></span>
+        <div class="modal__name" id="modal-name">—</div>
+      </div>
+      <div class="project__stack" id="modal-stack" style="margin-bottom:14px"></div>
+      <div class="project__desc" id="modal-desc"></div>
+
+      <div class="modal__section" id="modal-links-section">
+        <div class="modal__section-title">Accès rapides</div>
+        <div class="modal__links" id="modal-links"></div>
+      </div>
+
+      <div class="modal__section">
+        <div class="modal__section-title">Métriques</div>
+        <div class="modal__metrics" id="modal-metrics"></div>
+      </div>
+
+      <div class="modal__section">
+        <div class="modal__section-title">Tâches</div>
+        <div class="modal__tasks" id="modal-tasks"></div>
+      </div>
+
+      <div class="modal__section">
+        <div class="modal__section-title">Avancement</div>
+        <div class="progress">
+          <div class="progress__head">
+            <span>Global</span>
+            <span class="progress__value" id="modal-progress-value">0%</span>
+          </div>
+          <div class="progress__bar"><div class="progress__fill" id="modal-progress-fill"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Données du dashboard. Modifie data.js pour personnaliser. -->
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script src="seo.js"></script>
+  <script src="business.js"></script>
+  <script src="voice.js"></script>
+  <script src="calendar.js"></script>
+  <script src="invoice-pdf.js"></script>
+</body>
+</html>
