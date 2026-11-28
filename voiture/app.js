@@ -18,7 +18,8 @@
     freins:    { label: "Freins", emoji: "🛑", every: 0, reminders: [14] },
     batterie:  { label: "Batterie", emoji: "🔋", every: 0, reminders: [14] },
     financement:{ label: "Crédit / LOA / LLD", emoji: "💶", every: 1, reminders: [3] },
-    papiers:   { label: "Papiers (carte grise, Crit'Air…)", emoji: "🪪", every: 0, reminders: [30, 7] },
+    vignette:  { label: "Vignette / taxe annuelle", emoji: "🏷️", every: 12, reminders: [30, 7] },
+    papiers:   { label: "Papiers (carte grise, permis…)", emoji: "🪪", every: 0, reminders: [60, 30] },
     autre:     { label: "Autre", emoji: "📌", every: 0, reminders: [7, 1] },
   };
 
@@ -27,6 +28,8 @@
   const LS_HISTORY = "voiture.history.v1";
   const LS_NOTIFIED = "voiture.notified.v1";
   const SOON_DAYS = 30;
+  const KM_SOON = 1500;
+  const money = (v) => Number(v).toLocaleString("fr-FR", { style: "currency", currency: car.currency || "EUR" });
 
   // ---------------------------------------------------------------- storage
   function load(key, fallback) {
@@ -165,9 +168,11 @@
     for (const it of sorted) {
       const t = TYPES[it.type] || TYPES.autre;
       const n = daysUntil(it.date);
-      const st = status(n);
-      if (st === "late") late++; else if (st === "soon") soon++;
       const kmLeft = it.km && car.km ? Number(it.km) - Number(car.km) : null;
+      let st = status(n);
+      if (kmLeft !== null && kmLeft < 0) st = "late";
+      else if (kmLeft !== null && kmLeft <= KM_SOON && st === "ok") st = "soon";
+      if (st === "late") late++; else if (st === "soon") soon++;
       const li = document.createElement("li");
       li.className = `item ${st}`;
       li.innerHTML = `
@@ -177,9 +182,9 @@
             <p class="item-title">${esc(it.title)}</p>
             <div class="item-meta">${esc(fmtLong(it.date))}${it.every ? ` · ${everyLabel(it.every)}` : ""}</div>
             ${it.km ? `<div class="item-meta">ou à ${Number(it.km).toLocaleString("fr-FR")} km${kmLeft !== null ? ` (${kmLeft >= 0 ? `encore ${kmLeft.toLocaleString("fr-FR")} km` : `dépassé de ${(-kmLeft).toLocaleString("fr-FR")} km`})` : ""}</div>` : ""}
-            ${it.price ? `<div class="item-meta">${Number(it.price).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}</div>` : ""}
+            ${it.price ? `<div class="item-meta">${money(it.price)}</div>` : ""}
           </div>
-          <span class="pill">${relative(n)}</span>
+          <span class="pill">${kmLeft !== null && kmLeft < 0 && n >= 0 ? "Km dépassé" : relative(n)}</span>
         </div>
         ${it.notes ? `<p class="item-notes">${esc(it.notes)}</p>` : ""}
         <div class="thumbs" data-photos></div>
@@ -271,17 +276,20 @@
   typeSel.onchange = () => {
     const t = TYPES[typeSel.value];
     if (!editing) {
-      $("#fEvery").value = String(t.every);
+      $("#fEvery").value = String(typeSel.value === "ct" ? ctRule().every : t.every);
       setReminders(t.reminders);
       if (!$("#fTitle").value || Object.values(TYPES).some((x) => x.label === $("#fTitle").value)) $("#fTitle").value = t.label;
       if (typeSel.value === "ct" && car.firstReg && !$("#fDate").value) $("#fDate").value = suggestCT();
     }
   };
 
-  // CT : 1er à 4 ans, puis tous les 2 ans
+  // CT — France : 1er à 4 ans puis tous les 2 ans · Maroc : 1re visite à 5 ans puis tous les ans
+  const CT_RULES = { FR: { first: 48, every: 24 }, MA: { first: 60, every: 12 } };
+  function ctRule() { return CT_RULES[car.country] || CT_RULES.FR; }
   function suggestCT() {
-    let d = addMonths(car.firstReg, 48);
-    while (daysUntil(d) < 0) d = addMonths(d, 24);
+    const r = ctRule();
+    let d = addMonths(car.firstReg, r.first);
+    while (daysUntil(d) < 0) d = addMonths(d, r.every);
     return d;
   }
 
@@ -399,7 +407,7 @@
       `${t.emoji} ${t.label}`,
       car.name || car.plate ? `Véhicule : ${[car.name, car.plate].filter(Boolean).join(" — ")}` : "",
       it.km ? `Ou à ${it.km} km` : "",
-      it.price ? `Montant : ${it.price} €` : "",
+      it.price ? `Montant : ${money(it.price)}` : "",
       it.notes || "",
     ].filter(Boolean).join("\n");
   }
@@ -472,6 +480,8 @@
     formS.plate.value = car.plate || "";
     formS.km.value = car.km || "";
     formS.firstReg.value = car.firstReg || "";
+    formS.country.value = car.country || "FR";
+    formS.currency.value = car.currency || "EUR";
     dlgS.showModal();
   };
   formS.onsubmit = (e) => {
@@ -481,6 +491,8 @@
       plate: formS.plate.value.trim().toUpperCase(),
       km: formS.km.value ? Number(formS.km.value) : null,
       firstReg: formS.firstReg.value || null,
+      country: formS.country.value,
+      currency: formS.currency.value,
     };
     save(LS_CAR, car);
     dlgS.close();

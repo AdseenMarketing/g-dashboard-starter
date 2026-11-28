@@ -1,4 +1,86 @@
 {
-  "car": {},
-  "items": []
+  "car": {
+    "name": "Dacia Logan II Diesel",
+    "plate": "25571-A-38",
+    "km": 99025,
+    "firstReg": "2020-09-17",
+    "country": "MA",
+    "currency": "MAD"
+  },
+  "items": [
+    {
+      "type": "ct",
+      "title": "Visite technique",
+      "date": "2026-11-19",
+      "every": 12,
+      "reminders": [30, 7, 1],
+      "notes": "Date de la prochaine visite indiquée sur le PV du 20/11/2025 (DEKRA – Securex Agadir, 14 av. Kadi Ayad, tél. 05 28 22 04 12).\nSi elle est déjà faite, appuyez sur « ✓ Fait »."
+    },
+    {
+      "type": "assurance",
+      "title": "Assurance Sanlam (via GFK Assurances)",
+      "date": "2026-12-19",
+      "every": 6,
+      "reminders": [30, 7, 1],
+      "notes": "Contrat semestriel : garanti du 20/06/2026 au 19/12/2026 à minuit.\nCourtier : GFK Assurances, Hay Mohammadi, Agadir. Tél. 05 28 22 22 43."
+    },
+    {
+      "type": "revision",
+      "title": "Révision Dacia (vidange + filtres)",
+      "date": "2026-12-23",
+      "every": 12,
+      "km": 109025,
+      "reminders": [30, 7],
+      "notes": "Tous les 10 000 km ou 1 an, au premier des deux termes atteint.\nDernière révision : 23/12/2025 à 99 025 km (Sodisma Agadir, tél. 05 28 22 07 07), avec kit de distribution, kit accessoires et liquide de refroidissement : 3 148,79 DH.\n⚠ Mettez à jour le kilométrage dans ⚙︎ : à environ 21 000 km/an, les 109 025 km sont sans doute déjà dépassés."
+    },
+    {
+      "type": "autre",
+      "title": "Balais d'essuie-glace avant",
+      "date": "2026-12-15",
+      "every": 0,
+      "reminders": [7],
+      "notes": "Noté en « travaux à prévoir » par Sodisma le 23/12/2025. À faire lors de la prochaine révision."
+    },
+    {
+      "type": "vignette",
+      "title": "Vignette (taxe spéciale annuelle) 2027",
+      "date": "2027-01-31",
+      "every": 12,
+      "price": 700,
+      "reminders": [30, 7],
+      "notes": "Puissance fiscale 6 CV, diesel : 700 DH. Payée le 27/01/2026 pour 2026.\nÀ payer en janvier : en ligne, auprès d'une banque ou de l'administration fiscale."
+    },
+    {
+      "type": "batterie",
+      "title": "Fin de garantie batterie Varta",
+      "date": "2028-05-08",
+      "every": 0,
+      "reminders": [30],
+      "notes": "Batterie Varta L3 achetée le 08/05/2026 chez Italya Accessoires.\nDurée de garantie supposée de 2 ans, à vérifier sur le certificat de garantie."
+    },
+    {
+      "type": "autre",
+      "title": "Courroie de distribution",
+      "date": "2028-10-01",
+      "every": 0,
+      "km": 159025,
+      "reminders": [60, 30],
+      "notes": "Remplacée le 23/12/2025 à 99 025 km. La fiche d'entretien Dacia indique 60 000 km : à confirmer avec le garage.\nDate estimée à partir d'environ 21 000 km/an."
+    },
+    {
+      "type": "papiers",
+      "title": "Fin de validité de la carte grise",
+      "date": "2030-10-22",
+      "every": 0,
+      "reminders": [60, 30]
+    },
+    {
+      "type": "papiers",
+      "title": "Échanger le permis rose français (format papier)",
+      "date": "2033-01-19",
+      "every": 0,
+      "reminders": [60, 30],
+      "notes": "Les permis papier français ne seront plus valables après le 19/01/2033 : demander le format carte (démarche gratuite sur ants.gouv.fr)."
+    }
+  ]
 }

@@ -1,0 +1,17 @@
+# Caddy : HTTPS automatique (Let's Encrypt).
+# 1. Fais pointer un sous-domaine (ex. voiture.ton-domaine.com) vers l'IP du VPS (enregistrement DNS A).
+# 2. Remplace le nom ci-dessous, copie ce bloc dans /etc/caddy/Caddyfile puis : sudo systemctl reload caddy
+voiture.ton-domaine.com {
+	root * /var/www/ma-voiture
+	file_server
+	encode gzip
+
+	# Le service worker et seed.json ne doivent pas rester en cache
+	@nocache path /sw.js /seed.json /index.html /
+	header @nocache Cache-Control "no-cache"
+
+	# Optionnel : mot de passe (générer le hash avec : caddy hash-password)
+	# basicauth {
+	# 	moi $2a$14$REMPLACER_PAR_LE_HASH
+	# }
+}

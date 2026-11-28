@@ -68,7 +68,7 @@
         <label>Kilométrage max <small>(optionnel)</small>
           <input type="number" name="km" id="fKm" inputmode="numeric" placeholder="ex. 60000">
         </label>
-        <label>Montant € <small>(optionnel)</small>
+        <label>Montant <small>(optionnel)</small>
           <input type="number" name="price" id="fPrice" step="0.01" inputmode="decimal">
         </label>
       </div>
@@ -109,6 +109,14 @@
         <label>Kilométrage actuel <input name="km" type="number" inputmode="numeric"></label>
       </div>
       <label>Date de 1ʳᵉ mise en circulation <input name="firstReg" type="date"></label>
+      <div class="row">
+        <label>Pays
+          <select name="country"><option value="FR">France</option><option value="MA">Maroc</option></select>
+        </label>
+        <label>Devise
+          <select name="currency"><option value="EUR">Euro (€)</option><option value="MAD">Dirham (DH)</option></select>
+        </label>
+      </div>
 
       <h2>Rappels sur le téléphone</h2>
       <p class="hint">Le plus fiable : <b>📅 Tout au calendrier</b>. Le fichier s'ouvre dans l'agenda du téléphone, qui envoie les notifications même si l'appli est fermée.</p>

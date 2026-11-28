@@ -22,12 +22,22 @@ assurance, contrôle technique, révision, vidange, pneus, crédit/LOA, papiers�
 
 ## Installer sur le téléphone
 
-L'appli est un simple site statique (dossier `voiture/`). Il faut la mettre en ligne en HTTPS, par exemple :
+L'appli est un simple site statique. Il faut la servir en **HTTPS** (obligatoire pour l'installer et recevoir les notifications).
 
-1. **GitHub Pages** : Settings → Pages → Branch `main`, dossier `/ (root)` → l'appli sera sur
-   `https://<compte>.github.io/g-dashboard-starter/voiture/`.
-   *(Sur un dépôt privé, GitHub Pages demande un abonnement payant ; sinon Netlify Drop ou Vercel font l'affaire : glissez-déposez le dossier `voiture/`.)*
-2. Ouvrez l'adresse sur le téléphone puis **Partager → Sur l'écran d'accueil** (iPhone, Safari) ou **⋮ → Installer l'application** (Android, Chrome).
+### Sur ton VPS (recommandé)
+
+1. Crée un sous-domaine (ex. `voiture.ton-domaine.com`) qui pointe vers l'IP du VPS (enregistrement DNS de type A).
+2. Depuis ton ordinateur : `./voiture/deploy/deploy.sh utilisateur@ip-du-vps` (copie les fichiers dans `/var/www/ma-voiture`).
+3. Sur le VPS, active le HTTPS :
+   - avec **Caddy** (le plus simple) : `sudo apt install caddy`, puis ajoute le bloc de `deploy/Caddyfile` dans `/etc/caddy/Caddyfile` et lance `sudo systemctl reload caddy` ;
+   - ou avec **nginx** + certbot : voir `deploy/nginx.conf`.
+4. Ouvre `https://voiture.ton-domaine.com` sur le téléphone, puis **Partager → Sur l'écran d'accueil** (iPhone) ou **⋮ → Installer l'application** (Android).
+
+> Tes données (échéances, photos) restent **dans le téléphone**. Le serveur ne sert que l'appli et `seed.json` (véhicule et échéances de départ, sans nom ni numéro de document). Pour la protéger par mot de passe, décommente `basicauth` dans le Caddyfile.
+
+### Sans serveur
+
+Netlify Drop ou Vercel : glisse-dépose le dossier `voiture/`.
 
 En local, sur l'ordinateur : `python3 server.py` puis http://localhost:4739/voiture/
 
@@ -44,4 +54,5 @@ En local, sur l'ordinateur : `python3 server.py` puis http://localhost:4739/voit
 }
 ```
 
-Types : `assurance`, `ct`, `revision`, `vidange`, `pneus`, `freins`, `batterie`, `financement`, `papiers`, `autre`.
+Types : `assurance`, `ct`, `revision`, `vidange`, `pneus`, `freins`, `batterie`, `financement`, `vignette`, `papiers`, `autre`.
+`car.country` : `FR` (CT à 4 ans puis tous les 2 ans) ou `MA` (visite à 5 ans puis tous les ans). `car.currency` : `EUR` ou `MAD`.

@@ -1,6 +1,6 @@
 // Ma Voiture — fonctionne hors ligne (réseau d'abord, cache en secours)
-const CACHE = "ma-voiture-v1";
-const FILES = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon.svg"];
+const CACHE = "ma-voiture-v2";
+const FILES = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon.svg", "seed.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
