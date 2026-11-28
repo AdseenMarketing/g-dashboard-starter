@@ -2,7 +2,7 @@
   "car": {
     "name": "Dacia Logan II Diesel",
     "plate": "25571-A-38",
-    "km": 99025,
+    "km": 113782,
     "firstReg": "2020-09-17",
     "country": "MA",
     "currency": "MAD"
@@ -31,7 +31,7 @@
       "every": 12,
       "km": 109025,
       "reminders": [30, 7],
-      "notes": "Tous les 10 000 km ou 1 an, au premier des deux termes atteint.\nDernière révision : 23/12/2025 à 99 025 km (Sodisma Agadir, tél. 05 28 22 07 07), avec kit de distribution, kit accessoires et liquide de refroidissement : 3 148,79 DH.\n⚠ Mettez à jour le kilométrage dans ⚙︎ : à environ 21 000 km/an, les 109 025 km sont sans doute déjà dépassés."
+      "notes": "Tous les 10 000 km ou 1 an, au premier des deux termes atteint.\nDernière révision : 23/12/2025 à 99 025 km (Sodisma Agadir, tél. 05 28 22 07 07), avec kit de distribution, kit accessoires et liquide de refroidissement : 3 148,79 DH.\n⚠ Compteur à 113 782 km le 28/11/2026 : échéance de 109 025 km dépassée de 4 757 km. Prendre rendez-vous rapidement."
     },
     {
       "type": "autre",
@@ -61,11 +61,11 @@
     {
       "type": "autre",
       "title": "Courroie de distribution",
-      "date": "2028-10-01",
+      "date": "2029-09-01",
       "every": 0,
       "km": 159025,
       "reminders": [60, 30],
-      "notes": "Remplacée le 23/12/2025 à 99 025 km. La fiche d'entretien Dacia indique 60 000 km : à confirmer avec le garage.\nDate estimée à partir d'environ 21 000 km/an."
+      "notes": "Remplacée le 23/12/2025 à 99 025 km. La fiche d'entretien Dacia indique 60 000 km : à confirmer avec le garage.\nDate estimée à partir d'environ 16 000 km/an (rythme depuis 12/2025)."
     },
     {
       "type": "papiers",
