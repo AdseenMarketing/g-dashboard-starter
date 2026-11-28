@@ -29,6 +29,12 @@
       <button class="btn primary" id="btnAdd">＋ Ajouter une échéance</button>
       <button class="btn" id="btnIcsAll" title="Exporter toutes les échéances vers le calendrier">📅 Tout au calendrier</button>
     </div>
+    <label class="sort">Trier par
+      <select id="sortMode">
+        <option value="priority">⚠ Priorité (danger puis date)</option>
+        <option value="date">📅 Date</option>
+      </select>
+    </label>
 
     <ul id="list" class="list"></ul>
     <p id="empty" class="empty" hidden>Aucune échéance. Ajoutez votre assurance, contrôle technique, révision…</p>

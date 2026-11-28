@@ -152,6 +152,33 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
+  // ---------------------------------------------------------------- priorité
+  // Danger : 3 = interdit de rouler / sécurité, 2 = entretien important, 1 = le reste
+  const DANGER = { assurance: 3, ct: 3, freins: 3, revision: 2, vidange: 2, pneus: 2, batterie: 2, vignette: 2, papiers: 2, financement: 1, autre: 1 };
+  const LS_SORT = "voiture.sort.v1";
+  let sortMode = load(LS_SORT, "priority");
+
+  function assess(it) {
+    const n = daysUntil(it.date);
+    const kmLeft = it.km && car.km ? Number(it.km) - Number(car.km) : null;
+    let st = status(n);
+    if (kmLeft !== null && kmLeft < 0) st = "late";
+    else if (kmLeft !== null && kmLeft <= KM_SOON && st === "ok") st = "soon";
+    return { n, kmLeft, st };
+  }
+  const RANK = { late: 0, soon: 1, ok: 2 };
+  function sortItems(list) {
+    const byDate = (a, b) => a.date.localeCompare(b.date);
+    if (sortMode === "date") return [...list].sort(byDate);
+    return [...list]
+      .map((it) => ({ it, a: assess(it) }))
+      .sort((x, y) =>
+        RANK[x.a.st] - RANK[y.a.st] ||
+        (DANGER[y.it.type] || 1) - (DANGER[x.it.type] || 1) ||
+        byDate(x.it, y.it))
+      .map((x) => x.it);
+  }
+
   // ---------------------------------------------------------------- render
   function render() {
     const name = car.name || "Ma Voiture";
@@ -159,7 +186,7 @@
     const bits = [car.plate, car.km ? `${Number(car.km).toLocaleString("fr-FR")} km` : ""].filter(Boolean);
     $("#carSub").textContent = bits.length ? bits.join(" · ") : "Touchez ⚙︎ pour renseigner votre véhicule";
 
-    const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
+    const sorted = sortItems(items);
     const list = $("#list");
     list.innerHTML = "";
     $("#empty").hidden = sorted.length > 0;
@@ -167,11 +194,7 @@
     let late = 0, soon = 0;
     for (const it of sorted) {
       const t = TYPES[it.type] || TYPES.autre;
-      const n = daysUntil(it.date);
-      const kmLeft = it.km && car.km ? Number(it.km) - Number(car.km) : null;
-      let st = status(n);
-      if (kmLeft !== null && kmLeft < 0) st = "late";
-      else if (kmLeft !== null && kmLeft <= KM_SOON && st === "ok") st = "soon";
+      const { n, kmLeft, st } = assess(it);
       if (st === "late") late++; else if (st === "soon") soon++;
       const li = document.createElement("li");
       li.className = `item ${st}`;
@@ -446,6 +469,10 @@
     const p = new URLSearchParams({ action: "TEMPLATE", text: `${t.emoji} ${it.title}`, dates: `${start}/${end}`, details: describe(it) });
     return `https://calendar.google.com/calendar/render?${p}`;
   }
+  const sortSel = $("#sortMode");
+  sortSel.value = sortMode;
+  sortSel.onchange = () => { sortMode = sortSel.value; save(LS_SORT, sortMode); render(); };
+
   $("#btnIcsAll").onclick = () => exportICS([...items].sort((a, b) => a.date.localeCompare(b.date)), "voiture-echeances");
 
   // ---------------------------------------------------------------- notifications (appli ouverte)

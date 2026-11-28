@@ -137,3 +137,6 @@ menu { display: flex; gap: 8px; margin: 6px 0 0; padding: 0; }
   background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-weight: 600;
   max-width: calc(100vw - 32px); z-index: 10;
 }
+
+.sort { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; font-size: .9rem; color: var(--muted); }
+.sort select { width: auto; flex: 1; min-height: 40px; padding: 6px 10px; }
