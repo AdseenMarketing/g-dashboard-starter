@@ -1,8 +1,8 @@
 /**
  * Ma Voiture — rappels par email depuis Google Sheets
  * ----------------------------------------------------
- * Onglet « Échéances » : Échéance | Type | Date | Km max | Montant (DH) | Notes
- * Onglet « Véhicule »   : B1 = kilométrage actuel
+ * Premier onglet : Échéance | Type | Date | Km max | Montant (DH) | Notes | (vide) | Kilométrage actuel
+ * Le kilométrage actuel est en H2 (à mettre à jour de temps en temps).
  *
  * Installation : coller ce fichier dans Extensions → Apps Script,
  * puis exécuter une fois la fonction « installer ».
@@ -25,8 +25,9 @@ function testerMaintenant() { envoyerRappels(true); }
 function envoyerRappels(test) {
   const ss = SpreadsheetApp.getActive();
   const tz = ss.getSpreadsheetTimeZone();
-  const kmActuel = Number(ss.getSheetByName('Véhicule').getRange('B1').getValue()) || 0;
-  const rows = ss.getSheetByName('Échéances').getDataRange().getValues().slice(1);
+  const sheet = ss.getSheets()[0];
+  const kmActuel = Number(sheet.getRange('H2').getValue()) || 0;
+  const rows = sheet.getDataRange().getValues().slice(1).map(r => r.slice(0, 6));
   const auj = jour(new Date(), tz);
   const lundi = Utilities.formatDate(new Date(), tz, 'u') === '1';
 
