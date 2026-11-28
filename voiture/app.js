@@ -10,17 +10,17 @@
   "use strict";
 
   const TYPES = {
-    assurance: { label: "Assurance", emoji: "🛡️", every: 12, reminders: [30, 7] },
-    ct:        { label: "Contrôle technique", emoji: "🔍", every: 24, reminders: [60, 30, 7] },
-    revision:  { label: "Révision / entretien", emoji: "🛠️", every: 12, reminders: [30, 7] },
-    vidange:   { label: "Vidange", emoji: "🛢️", every: 12, reminders: [14] },
-    pneus:     { label: "Pneus", emoji: "🛞", every: 0, reminders: [14] },
-    freins:    { label: "Freins", emoji: "🛑", every: 0, reminders: [14] },
-    batterie:  { label: "Batterie", emoji: "🔋", every: 0, reminders: [14] },
-    financement:{ label: "Crédit / LOA / LLD", emoji: "💶", every: 1, reminders: [3] },
-    vignette:  { label: "Vignette / taxe annuelle", emoji: "🏷️", every: 12, reminders: [30, 7] },
-    papiers:   { label: "Papiers (carte grise, permis…)", emoji: "🪪", every: 0, reminders: [60, 30] },
-    autre:     { label: "Autre", emoji: "📌", every: 0, reminders: [7, 1] },
+    assurance: { label: "Assurance", emoji: "🛡️", every: 12, reminders: [30, 7, 2, 1] },
+    ct:        { label: "Contrôle technique", emoji: "🔍", every: 24, reminders: [30, 7, 2, 1] },
+    revision:  { label: "Révision / entretien", emoji: "🛠️", every: 12, reminders: [30, 7, 2, 1] },
+    vidange:   { label: "Vidange", emoji: "🛢️", every: 12, reminders: [30, 7, 2, 1] },
+    pneus:     { label: "Pneus", emoji: "🛞", every: 0, reminders: [30, 7, 2, 1] },
+    freins:    { label: "Freins", emoji: "🛑", every: 0, reminders: [30, 7, 2, 1] },
+    batterie:  { label: "Batterie", emoji: "🔋", every: 0, reminders: [30, 7, 2, 1] },
+    financement:{ label: "Crédit / LOA / LLD", emoji: "💶", every: 1, reminders: [30, 7, 2, 1] },
+    vignette:  { label: "Vignette / taxe annuelle", emoji: "🏷️", every: 12, reminders: [30, 7, 2, 1] },
+    papiers:   { label: "Papiers (carte grise, permis…)", emoji: "🪪", every: 0, reminders: [30, 7, 2, 1] },
+    autre:     { label: "Autre", emoji: "📌", every: 0, reminders: [30, 7, 2, 1] },
   };
 
   const LS_ITEMS = "voiture.items.v1";
@@ -129,7 +129,7 @@
     return m === 1 ? "tous les mois" : `tous les ${m} mois`;
   }
   function status(n) { return n < 0 ? "late" : n <= SOON_DAYS ? "soon" : "ok"; }
-  const REMINDER_LABEL = { 60: "2 mois avant", 30: "1 mois avant", 7: "1 semaine avant", 1: "la veille", 0: "le jour J" };
+  const REMINDER_LABEL = { 60: "2 mois avant", 30: "1 mois avant", 7: "1 semaine avant", 2: "2 jours avant", 1: "la veille", 0: "le jour J" };
   function reminderLabel(d) { return REMINDER_LABEL[d] || `${d} j avant`; }
 
   // ---------------------------------------------------------------- utils
