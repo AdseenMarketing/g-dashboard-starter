@@ -36,10 +36,10 @@
     {
       "type": "autre",
       "title": "Balais d'essuie-glace avant",
-      "date": "2026-12-15",
-      "every": 0,
-      "reminders": [7],
-      "notes": "Noté en « travaux à prévoir » par Sodisma le 23/12/2025. À faire lors de la prochaine révision."
+      "date": "2027-10-01",
+      "every": 12,
+      "reminders": [30],
+      "notes": "Changés vers octobre 2026 (date approximative). À remplacer environ une fois par an, ou dès qu'ils laissent des traces."
     },
     {
       "type": "vignette",
