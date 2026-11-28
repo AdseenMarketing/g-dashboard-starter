@@ -1,0 +1,548 @@
+/* ==================================================================
+   Ma Voiture — échéances (assurance, contrôle technique, révision…)
+   --------------------------------------------------------------------
+   - Données : localStorage (échéances + véhicule), IndexedDB (photos)
+   - Rappels : export .ics avec alarmes → agenda du téléphone
+               + notifications de l'appli quand elle est ouverte
+   - 100 % local : rien n'est envoyé sur Internet.
+   ================================================================== */
+(function () {
+  "use strict";
+
+  const TYPES = {
+    assurance: { label: "Assurance", emoji: "🛡️", every: 12, reminders: [30, 7] },
+    ct:        { label: "Contrôle technique", emoji: "🔍", every: 24, reminders: [60, 30, 7] },
+    revision:  { label: "Révision / entretien", emoji: "🛠️", every: 12, reminders: [30, 7] },
+    vidange:   { label: "Vidange", emoji: "🛢️", every: 12, reminders: [14] },
+    pneus:     { label: "Pneus", emoji: "🛞", every: 0, reminders: [14] },
+    freins:    { label: "Freins", emoji: "🛑", every: 0, reminders: [14] },
+    batterie:  { label: "Batterie", emoji: "🔋", every: 0, reminders: [14] },
+    financement:{ label: "Crédit / LOA / LLD", emoji: "💶", every: 1, reminders: [3] },
+    papiers:   { label: "Papiers (carte grise, Crit'Air…)", emoji: "🪪", every: 0, reminders: [30, 7] },
+    autre:     { label: "Autre", emoji: "📌", every: 0, reminders: [7, 1] },
+  };
+
+  const LS_ITEMS = "voiture.items.v1";
+  const LS_CAR = "voiture.car.v1";
+  const LS_HISTORY = "voiture.history.v1";
+  const LS_NOTIFIED = "voiture.notified.v1";
+  const SOON_DAYS = 30;
+
+  // ---------------------------------------------------------------- storage
+  function load(key, fallback) {
+    try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; }
+    catch { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); }
+    catch (e) { toast("⚠ Sauvegarde impossible (stockage plein ?)"); console.error(e); }
+  }
+
+  let items = load(LS_ITEMS, []);
+  let car = load(LS_CAR, {});
+  let history = load(LS_HISTORY, []);
+
+  // Photos → IndexedDB (trop lourdes pour localStorage)
+  const dbP = new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("no idb"));
+    const req = indexedDB.open("voiture", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("photos");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  async function idb(mode, fn) {
+    const db = await dbP;
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("photos", mode);
+      const r = fn(tx.objectStore("photos"));
+      tx.oncomplete = () => resolve(r && r.result);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  const photoPut = (id, blob) => idb("readwrite", (s) => s.put(blob, id));
+  const photoGet = (id) => idb("readonly", (s) => s.get(id));
+  const photoDel = (id) => idb("readwrite", (s) => s.delete(id));
+  const urlCache = new Map();
+  async function photoURL(id) {
+    if (urlCache.has(id)) return urlCache.get(id);
+    try {
+      const blob = await photoGet(id);
+      if (!blob) return null;
+      const u = URL.createObjectURL(blob);
+      urlCache.set(id, u);
+      return u;
+    } catch { return null; }
+  }
+
+  // Compresse la photo (max 1600 px) pour ne pas saturer le stockage
+  function compress(file) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const src = URL.createObjectURL(file);
+      img.onload = () => {
+        const max = 1600;
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(src);
+        c.toBlob((b) => resolve(b || file), "image/jpeg", 0.82);
+      };
+      img.onerror = () => { URL.revokeObjectURL(src); resolve(file); };
+      img.src = src;
+    });
+  }
+
+  // ---------------------------------------------------------------- dates
+  const pad = (n) => String(n).padStart(2, "0");
+  function parseDate(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+  function fmtISO(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+  function today() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function daysUntil(s) { return Math.round((parseDate(s) - today()) / 86400000); }
+  function addMonths(s, n) {
+    const d = parseDate(s);
+    const day = d.getDate();
+    const t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+    const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    t.setDate(Math.min(day, last));
+    return fmtISO(t);
+  }
+  function fmtLong(s) {
+    return parseDate(s).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+  }
+  function relative(n) {
+    if (n === 0) return "Aujourd'hui";
+    if (n === 1) return "Demain";
+    if (n === -1) return "Hier — en retard";
+    if (n < 0) return `En retard de ${-n} j`;
+    if (n < 60) return `Dans ${n} j`;
+    const m = Math.round(n / 30.4);
+    return m < 24 ? `Dans ${m} mois` : `Dans ${Math.round(n / 365)} ans`;
+  }
+  function everyLabel(m) {
+    if (m === 12) return "tous les ans";
+    if (m % 12 === 0) return `tous les ${m / 12} ans`;
+    return m === 1 ? "tous les mois" : `tous les ${m} mois`;
+  }
+  function status(n) { return n < 0 ? "late" : n <= SOON_DAYS ? "soon" : "ok"; }
+  const REMINDER_LABEL = { 60: "2 mois avant", 30: "1 mois avant", 7: "1 semaine avant", 1: "la veille", 0: "le jour J" };
+  function reminderLabel(d) { return REMINDER_LABEL[d] || `${d} j avant`; }
+
+  // ---------------------------------------------------------------- utils
+  const $ = (s) => document.querySelector(s);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.hidden = true), 3200);
+  }
+  function download(name, content, type) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // ---------------------------------------------------------------- render
+  function render() {
+    const name = car.name || "Ma Voiture";
+    $("#carName").textContent = name;
+    const bits = [car.plate, car.km ? `${Number(car.km).toLocaleString("fr-FR")} km` : ""].filter(Boolean);
+    $("#carSub").textContent = bits.length ? bits.join(" · ") : "Touchez ⚙︎ pour renseigner votre véhicule";
+
+    const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
+    const list = $("#list");
+    list.innerHTML = "";
+    $("#empty").hidden = sorted.length > 0;
+
+    let late = 0, soon = 0;
+    for (const it of sorted) {
+      const t = TYPES[it.type] || TYPES.autre;
+      const n = daysUntil(it.date);
+      const st = status(n);
+      if (st === "late") late++; else if (st === "soon") soon++;
+      const kmLeft = it.km && car.km ? Number(it.km) - Number(car.km) : null;
+      const li = document.createElement("li");
+      li.className = `item ${st}`;
+      li.innerHTML = `
+        <div class="item-head">
+          <span class="item-emoji" aria-hidden="true">${t.emoji}</span>
+          <div class="item-main">
+            <p class="item-title">${esc(it.title)}</p>
+            <div class="item-meta">${esc(fmtLong(it.date))}${it.every ? ` · ${everyLabel(it.every)}` : ""}</div>
+            ${it.km ? `<div class="item-meta">ou à ${Number(it.km).toLocaleString("fr-FR")} km${kmLeft !== null ? ` (${kmLeft >= 0 ? `encore ${kmLeft.toLocaleString("fr-FR")} km` : `dépassé de ${(-kmLeft).toLocaleString("fr-FR")} km`})` : ""}</div>` : ""}
+            ${it.price ? `<div class="item-meta">${Number(it.price).toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}</div>` : ""}
+          </div>
+          <span class="pill">${relative(n)}</span>
+        </div>
+        ${it.notes ? `<p class="item-notes">${esc(it.notes)}</p>` : ""}
+        <div class="thumbs" data-photos></div>
+        <div class="item-actions">
+          <button class="btn small" data-act="done">✓ Fait</button>
+          <button class="btn small" data-act="ics">📅 Calendrier</button>
+          <a class="btn small" target="_blank" rel="noopener" href="${googleLink(it)}">Google Agenda</a>
+          <button class="btn small" data-act="edit">Modifier</button>
+        </div>`;
+      li.querySelector('[data-act="done"]').onclick = () => markDone(it.id);
+      li.querySelector('[data-act="ics"]').onclick = () => exportICS([it], slug(it.title));
+      li.querySelector('[data-act="edit"]').onclick = () => openItem(it.id);
+      renderThumbs(li.querySelector("[data-photos]"), it.photos || [], null);
+      list.appendChild(li);
+    }
+
+    const b = $("#banner");
+    if (late || soon) {
+      b.hidden = false;
+      b.className = "banner" + (late ? "" : " soon");
+      b.textContent = late
+        ? `⚠ ${late} échéance${late > 1 ? "s" : ""} en retard${soon ? ` · ${soon} à venir sous ${SOON_DAYS}\u00a0j` : ""}`
+        : `⏳ ${soon} échéance${soon > 1 ? "s" : ""} dans les ${SOON_DAYS}\u00a0prochains jours`;
+    } else b.hidden = true;
+
+    const h = $("#history");
+    h.innerHTML = "";
+    $("#doneTitle").hidden = history.length === 0;
+    for (const e of history.slice(0, 20)) {
+      const li = document.createElement("li");
+      li.textContent = `✓ ${e.title} — fait le ${new Date(e.doneAt).toLocaleDateString("fr-FR")} (échéance du ${parseDate(e.date).toLocaleDateString("fr-FR")})`;
+      h.appendChild(li);
+    }
+  }
+
+  async function renderThumbs(container, ids, onRemove) {
+    container.innerHTML = "";
+    for (const id of ids) {
+      const url = await photoURL(id);
+      if (!url) continue;
+      const d = document.createElement("div");
+      d.className = "thumb";
+      d.innerHTML = `<img src="${url}" alt="Photo">` + (onRemove ? `<button type="button" aria-label="Retirer">✕</button>` : "");
+      d.querySelector("img").onclick = () => { $("#viewerImg").src = url; $("#dlgPhoto").showModal(); };
+      if (onRemove) d.querySelector("button").onclick = () => onRemove(id);
+      container.appendChild(d);
+    }
+  }
+
+  // ---------------------------------------------------------------- actions
+  function markDone(id) {
+    const it = items.find((x) => x.id === id);
+    if (!it) return;
+    history.unshift({ title: it.title, date: it.date, doneAt: new Date().toISOString() });
+    history = history.slice(0, 100);
+    save(LS_HISTORY, history);
+    if (it.every) {
+      // Prochaine échéance calculée depuis la date prévue (ex. assurance au même jour chaque année)
+      let next = addMonths(it.date, Number(it.every));
+      while (daysUntil(next) < 0) next = addMonths(next, Number(it.every));
+      it.date = next;
+      save(LS_ITEMS, items);
+      render();
+      toast(`Prochaine échéance : ${fmtLong(next)}. Pensez à la remettre dans le calendrier 📅`);
+    } else {
+      if (!confirm(`Marquer « ${it.title} » comme fait et le retirer de la liste ?`)) { history.shift(); save(LS_HISTORY, history); return; }
+      removeItem(id, true);
+      toast("C'est noté ✓");
+    }
+  }
+
+  function removeItem(id, keepPhotos) {
+    const it = items.find((x) => x.id === id);
+    if (it && !keepPhotos) (it.photos || []).forEach((p) => photoDel(p).catch(() => {}));
+    items = items.filter((x) => x.id !== id);
+    save(LS_ITEMS, items);
+    render();
+  }
+
+  // ---------------------------------------------------------------- form
+  const dlg = $("#dlgItem");
+  const form = $("#formItem");
+  let editing = null;      // id ou null
+  let draftPhotos = [];    // ids photos dans le formulaire
+  let newPhotos = [];      // ids ajoutés pendant cette édition (à nettoyer si annulé)
+
+  const typeSel = $("#fType");
+  typeSel.innerHTML = Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${t.emoji} ${t.label}</option>`).join("");
+  typeSel.onchange = () => {
+    const t = TYPES[typeSel.value];
+    if (!editing) {
+      $("#fEvery").value = String(t.every);
+      setReminders(t.reminders);
+      if (!$("#fTitle").value || Object.values(TYPES).some((x) => x.label === $("#fTitle").value)) $("#fTitle").value = t.label;
+      if (typeSel.value === "ct" && car.firstReg && !$("#fDate").value) $("#fDate").value = suggestCT();
+    }
+  };
+
+  // CT : 1er à 4 ans, puis tous les 2 ans
+  function suggestCT() {
+    let d = addMonths(car.firstReg, 48);
+    while (daysUntil(d) < 0) d = addMonths(d, 24);
+    return d;
+  }
+
+  function setReminders(list) {
+    form.querySelectorAll('input[name="r"]').forEach((c) => (c.checked = list.includes(Number(c.value))));
+  }
+
+  function openItem(id) {
+    editing = id || null;
+    newPhotos = [];
+    const it = items.find((x) => x.id === id);
+    $("#dlgItemTitle").textContent = it ? "Modifier l'échéance" : "Nouvelle échéance";
+    $("#btnDelete").hidden = !it;
+    form.reset();
+    if (it) {
+      typeSel.value = it.type;
+      $("#fTitle").value = it.title;
+      $("#fDate").value = it.date;
+      $("#fEvery").value = String(it.every || 0);
+      $("#fKm").value = it.km || "";
+      $("#fPrice").value = it.price || "";
+      $("#fNotes").value = it.notes || "";
+      setReminders(it.reminders || []);
+      draftPhotos = [...(it.photos || [])];
+    } else {
+      typeSel.value = "assurance";
+      typeSel.onchange();
+      draftPhotos = [];
+    }
+    drawDraftPhotos();
+    dlg.showModal();
+  }
+
+  function drawDraftPhotos() {
+    renderThumbs($("#fPhotos"), draftPhotos, (pid) => {
+      draftPhotos = draftPhotos.filter((x) => x !== pid);
+      drawDraftPhotos();
+    });
+  }
+
+  $("#fPhotoInput").onchange = async (e) => {
+    for (const f of e.target.files) {
+      try {
+        const blob = await compress(f);
+        const pid = "p_" + uid();
+        await photoPut(pid, blob);
+        draftPhotos.push(pid);
+        newPhotos.push(pid);
+      } catch (err) { console.error(err); toast("⚠ Photo non enregistrée"); }
+    }
+    e.target.value = "";
+    drawDraftPhotos();
+  };
+
+  function closeItem(saved) {
+    if (!saved) newPhotos.forEach((p) => photoDel(p).catch(() => {}));
+    dlg.close();
+  }
+  $("#btnCancel").onclick = () => closeItem(false);
+  dlg.addEventListener("cancel", () => newPhotos.forEach((p) => photoDel(p).catch(() => {})));
+
+  $("#btnDelete").onclick = () => {
+    if (!editing) return;
+    if (!confirm("Supprimer cette échéance et ses photos ?")) return;
+    dlg.close();
+    removeItem(editing, false);
+  };
+
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const prev = items.find((x) => x.id === editing);
+    const data = {
+      id: editing || uid(),
+      type: fd.get("type"),
+      title: String(fd.get("title")).trim(),
+      date: fd.get("date"),
+      every: Number(fd.get("every")) || 0,
+      km: fd.get("km") ? Number(fd.get("km")) : null,
+      price: fd.get("price") ? Number(fd.get("price")) : null,
+      notes: String(fd.get("notes") || "").trim(),
+      reminders: fd.getAll("r").map(Number).sort((a, b) => b - a),
+      photos: draftPhotos,
+    };
+    if (prev) {
+      (prev.photos || []).filter((p) => !draftPhotos.includes(p)).forEach((p) => photoDel(p).catch(() => {}));
+      Object.assign(prev, data);
+    } else items.push(data);
+    save(LS_ITEMS, items);
+    closeItem(true);
+    render();
+    checkNotifications();
+    if (confirm("Enregistré ✓\nL'ajouter maintenant au calendrier du téléphone (avec les rappels) ?")) exportICS([data], slug(data.title));
+  };
+
+  $("#btnAdd").onclick = () => openItem(null);
+
+  // ---------------------------------------------------------------- calendrier
+  function slug(s) { return (s || "echeance").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase(); }
+  function icsEscape(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+  function fold(line) {
+    // Lignes ≤ 75 octets (RFC 5545)
+    const out = [];
+    let cur = "";
+    for (const ch of line) {
+      if (new TextEncoder().encode(cur + ch).length > 74) { out.push(cur); cur = " " + ch; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out.join("\r\n");
+  }
+  function describe(it) {
+    const t = TYPES[it.type] || TYPES.autre;
+    return [
+      `${t.emoji} ${t.label}`,
+      car.name || car.plate ? `Véhicule : ${[car.name, car.plate].filter(Boolean).join(" — ")}` : "",
+      it.km ? `Ou à ${it.km} km` : "",
+      it.price ? `Montant : ${it.price} €` : "",
+      it.notes || "",
+    ].filter(Boolean).join("\n");
+  }
+  function exportICS(list, name) {
+    if (!list.length) return toast("Rien à exporter");
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Ma Voiture//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+    for (const it of list) {
+      const t = TYPES[it.type] || TYPES.autre;
+      const start = it.date.replace(/-/g, "");
+      const end = fmtISO(new Date(parseDate(it.date).getTime() + 86400000 * 1.5)).replace(/-/g, "");
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${it.id}-${start}@ma-voiture`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${start}`,
+        `DTEND;VALUE=DATE:${end}`,
+        fold(`SUMMARY:${icsEscape(`${t.emoji} ${it.title}`)}`),
+        fold(`DESCRIPTION:${icsEscape(describe(it))}`),
+        "TRANSP:TRANSPARENT"
+      );
+      // Rappels à 9 h : N jours avant un événement « journée entière » (qui commence à 0 h)
+      for (const d of it.reminders || []) {
+        const trigger = d === 0 ? "PT9H" : `-P${d - 1}DT15H`;
+        lines.push("BEGIN:VALARM", "ACTION:DISPLAY", fold(`DESCRIPTION:${icsEscape(`${it.title} — ${reminderLabel(d)}`)}`), `TRIGGER:${trigger}`, "END:VALARM");
+      }
+      lines.push("END:VEVENT");
+    }
+    lines.push("END:VCALENDAR");
+    download(`${name || "voiture"}.ics`, lines.join("\r\n") + "\r\n", "text/calendar;charset=utf-8");
+  }
+  function googleLink(it) {
+    const t = TYPES[it.type] || TYPES.autre;
+    const start = it.date.replace(/-/g, "");
+    const end = fmtISO(new Date(parseDate(it.date).getTime() + 86400000 * 1.5)).replace(/-/g, "");
+    const p = new URLSearchParams({ action: "TEMPLATE", text: `${t.emoji} ${it.title}`, dates: `${start}/${end}`, details: describe(it) });
+    return `https://calendar.google.com/calendar/render?${p}`;
+  }
+  $("#btnIcsAll").onclick = () => exportICS([...items].sort((a, b) => a.date.localeCompare(b.date)), "voiture-echeances");
+
+  // ---------------------------------------------------------------- notifications (appli ouverte)
+  async function checkNotifications() {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const notified = load(LS_NOTIFIED, {});
+    const reg = await (navigator.serviceWorker?.ready.catch(() => null));
+    for (const it of items) {
+      const n = daysUntil(it.date);
+      // Rappel le plus proche déjà atteint (ex. à J-5 avec rappels [30,7,1] → celui de J-7)
+      const hit = (it.reminders || []).filter((d) => n <= d).sort((a, b) => a - b)[0];
+      if (hit === undefined) continue;
+      const key = `${it.id}|${it.date}|${hit}`;
+      if (notified[key]) continue;
+      const t = TYPES[it.type] || TYPES.autre;
+      const body = `${relative(n)} — ${fmtLong(it.date)}`;
+      const opts = { body, icon: "icons/icon-192.png", badge: "icons/icon-192.png", tag: it.id };
+      try {
+        if (reg) await reg.showNotification(`${t.emoji} ${it.title}`, opts);
+        else new Notification(`${t.emoji} ${it.title}`, opts);
+        notified[key] = Date.now();
+      } catch (e) { console.warn(e); }
+    }
+    save(LS_NOTIFIED, notified);
+  }
+
+  // ---------------------------------------------------------------- réglages
+  const dlgS = $("#dlgSettings");
+  const formS = $("#formSettings");
+  $("#btnSettings").onclick = () => {
+    formS.name.value = car.name || "";
+    formS.plate.value = car.plate || "";
+    formS.km.value = car.km || "";
+    formS.firstReg.value = car.firstReg || "";
+    dlgS.showModal();
+  };
+  formS.onsubmit = (e) => {
+    e.preventDefault();
+    car = {
+      name: formS.name.value.trim(),
+      plate: formS.plate.value.trim().toUpperCase(),
+      km: formS.km.value ? Number(formS.km.value) : null,
+      firstReg: formS.firstReg.value || null,
+    };
+    save(LS_CAR, car);
+    dlgS.close();
+    render();
+  };
+  $("#btnNotif").onclick = async () => {
+    if (!("Notification" in window)) {
+      return toast("Notifications non disponibles ici. Sur iPhone : ajoutez d'abord l'appli à l'écran d'accueil.");
+    }
+    const p = await Notification.requestPermission();
+    if (p === "granted") { toast("Notifications activées 🔔"); checkNotifications(); }
+    else toast("Notifications refusées — utilisez l'export calendrier 📅");
+  };
+
+  // Sauvegarde complète (photos incluses) en JSON
+  $("#btnExport").onclick = async () => {
+    const photos = {};
+    for (const it of items) for (const pid of it.photos || []) {
+      try {
+        const blob = await photoGet(pid);
+        if (blob) photos[pid] = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+      } catch {}
+    }
+    download(`ma-voiture-sauvegarde-${fmtISO(today())}.json`, JSON.stringify({ version: 1, car, items, history, photos }), "application/json");
+  };
+  $("#importInput").onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (!Array.isArray(data.items)) throw new Error("format");
+      if (!confirm(`Remplacer les données actuelles par cette sauvegarde (${data.items.length} échéances) ?`)) return;
+      for (const [pid, dataUrl] of Object.entries(data.photos || {})) {
+        const blob = await (await fetch(dataUrl)).blob();
+        await photoPut(pid, blob);
+      }
+      items = data.items; car = data.car || {}; history = data.history || [];
+      save(LS_ITEMS, items); save(LS_CAR, car); save(LS_HISTORY, history);
+      dlgS.close();
+      render();
+      toast("Sauvegarde importée ✓");
+    } catch (err) { console.error(err); toast("⚠ Fichier invalide"); }
+  };
+
+  // Premier lancement : charger les échéances pré-remplies (seed.json), s'il y en a
+  async function seedIfEmpty() {
+    if (localStorage.getItem(LS_ITEMS) !== null || location.protocol === "file:") return;
+    try {
+      const r = await fetch("seed.json", { cache: "no-store" });
+      if (!r.ok) return;
+      const s = await r.json();
+      if (Array.isArray(s.items)) { items = s.items.map((x) => ({ id: uid(), photos: [], ...x })); save(LS_ITEMS, items); }
+      if (s.car && !Object.keys(car).length) { car = s.car; save(LS_CAR, car); }
+    } catch {}
+  }
+
+  // ---------------------------------------------------------------- start
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+  seedIfEmpty().then(() => { render(); checkNotifications(); });
+  setInterval(() => { render(); checkNotifications(); }, 60 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); checkNotifications(); } });
+})();

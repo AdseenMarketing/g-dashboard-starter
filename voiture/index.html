@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ma Voiture</title>
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ma Voiture">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1 id="carName">Ma Voiture</h1>
+      <p class="sub" id="carSub">Touchez ⚙︎ pour renseigner votre véhicule</p>
+    </div>
+    <button class="icon-btn" id="btnSettings" aria-label="Réglages">⚙︎</button>
+  </header>
+
+  <main>
+    <section id="banner" class="banner" hidden></section>
+
+    <div class="toolbar">
+      <button class="btn primary" id="btnAdd">＋ Ajouter une échéance</button>
+      <button class="btn" id="btnIcsAll" title="Exporter toutes les échéances vers le calendrier">📅 Tout au calendrier</button>
+    </div>
+
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty" hidden>Aucune échéance. Ajoutez votre assurance, contrôle technique, révision…</p>
+
+    <h2 class="section-title" id="doneTitle" hidden>Historique</h2>
+    <ul id="history" class="history"></ul>
+  </main>
+
+  <!-- Formulaire échéance -->
+  <dialog id="dlgItem">
+    <form id="formItem" method="dialog">
+      <h2 id="dlgItemTitle">Nouvelle échéance</h2>
+      <label>Type
+        <select name="type" id="fType"></select>
+      </label>
+      <label>Intitulé
+        <input name="title" id="fTitle" required placeholder="ex. Assurance MAAF">
+      </label>
+      <div class="row">
+        <label>Date d'échéance
+          <input type="date" name="date" id="fDate" required>
+        </label>
+        <label>Répéter tous les
+          <select name="every" id="fEvery">
+            <option value="0">Jamais</option>
+            <option value="1">1 mois</option>
+            <option value="3">3 mois</option>
+            <option value="6">6 mois</option>
+            <option value="12">1 an</option>
+            <option value="24">2 ans</option>
+            <option value="36">3 ans</option>
+            <option value="48">4 ans</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label>Kilométrage max <small>(optionnel)</small>
+          <input type="number" name="km" id="fKm" inputmode="numeric" placeholder="ex. 60000">
+        </label>
+        <label>Montant € <small>(optionnel)</small>
+          <input type="number" name="price" id="fPrice" step="0.01" inputmode="decimal">
+        </label>
+      </div>
+      <fieldset class="reminders">
+        <legend>Me prévenir</legend>
+        <label class="chk"><input type="checkbox" name="r" value="60"> 2 mois avant</label>
+        <label class="chk"><input type="checkbox" name="r" value="30"> 1 mois avant</label>
+        <label class="chk"><input type="checkbox" name="r" value="7"> 1 semaine avant</label>
+        <label class="chk"><input type="checkbox" name="r" value="1"> la veille</label>
+        <label class="chk"><input type="checkbox" name="r" value="0"> le jour J</label>
+      </fieldset>
+      <label>Notes
+        <textarea name="notes" id="fNotes" rows="3" placeholder="Garage, n° de contrat, contact…"></textarea>
+      </label>
+      <div class="photos-edit">
+        <span>Photos / documents</span>
+        <div id="fPhotos" class="thumbs"></div>
+        <label class="btn small file-btn">📷 Ajouter une photo
+          <input type="file" id="fPhotoInput" accept="image/*" multiple hidden>
+        </label>
+      </div>
+      <menu>
+        <button type="button" class="btn danger" id="btnDelete" hidden>Supprimer</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" value="cancel" id="btnCancel">Annuler</button>
+        <button type="submit" class="btn primary" value="ok">Enregistrer</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Réglages -->
+  <dialog id="dlgSettings">
+    <form id="formSettings" method="dialog">
+      <h2>Mon véhicule</h2>
+      <label>Nom <input name="name" placeholder="ex. Clio 4"></label>
+      <div class="row">
+        <label>Immatriculation <input name="plate" placeholder="AB-123-CD"></label>
+        <label>Kilométrage actuel <input name="km" type="number" inputmode="numeric"></label>
+      </div>
+      <label>Date de 1ʳᵉ mise en circulation <input name="firstReg" type="date"></label>
+
+      <h2>Rappels sur le téléphone</h2>
+      <p class="hint">Le plus fiable : <b>📅 Tout au calendrier</b>. Le fichier s'ouvre dans l'agenda du téléphone, qui envoie les notifications même si l'appli est fermée.</p>
+      <button type="button" class="btn" id="btnNotif">🔔 Activer aussi les notifications de l'appli</button>
+
+      <h2>Sauvegarde</h2>
+      <div class="row">
+        <button type="button" class="btn" id="btnExport">⬇︎ Exporter</button>
+        <label class="btn file-btn">⬆︎ Importer
+          <input type="file" id="importInput" accept="application/json" hidden>
+        </label>
+      </div>
+      <menu>
+        <span class="spacer"></span>
+        <button type="submit" class="btn primary">OK</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="dlgPhoto" class="photo-viewer">
+    <img id="viewerImg" alt="">
+    <form method="dialog"><button class="btn">Fermer</button></form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
