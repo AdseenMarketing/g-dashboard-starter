@@ -209,11 +209,28 @@
     await fetchBookings(true);
     renderCalendarEvents();
 
-    // Refresh toutes les 5 minutes
-    setInterval(async () => {
+    // Refresh toutes les 5 minutes — uniquement quand la page est visible.
+    // En arrière-plan (onglet masqué, écran verrouillé) : aucun réseau,
+    // puis rattrapage immédiat au retour si les données sont périmées.
+    let timer = null;
+    const refresh = async () => {
       await fetchBookings(true);
       renderCalendarEvents();
-    }, FETCH_INTERVAL_MS);
+    };
+    const start = () => {
+      clearInterval(timer);
+      timer = setInterval(refresh, FETCH_INTERVAL_MS);
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        clearInterval(timer);
+        timer = null;
+      } else {
+        if (Date.now() - lastFetch >= FETCH_INTERVAL_MS) refresh();
+        start();
+      }
+    });
+    if (!document.hidden) start();
   }
 
   document.addEventListener("DOMContentLoaded", init);
