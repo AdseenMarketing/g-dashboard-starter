@@ -341,9 +341,15 @@ function streakRecord(habitId) {
 }
 
 // ---------------- rendu : header / clock ----------------
+let _lastClockKey = "";
 function renderClock() {
   const d = new Date();
   const hh = pad2(d.getHours()), mm = pad2(d.getMinutes());
+  // L'horloge n'affiche que HH:MM : on ne touche au DOM que si la minute change
+  // (évite un re-layout + repaint chaque seconde — gros consommateur de batterie).
+  const key = `${hh}:${mm}`;
+  if (key === _lastClockKey) return;
+  _lastClockKey = key;
   $("#clock-time").innerHTML = `${hh}<span class="sep">:</span>${mm}`;
   const dateStr = d.toLocaleDateString("fr-FR", {
     weekday: "long", day: "numeric", month: "long", year: "numeric"
@@ -1563,13 +1569,31 @@ function openTaskForm(universe, projectId, existing) {
   });
 }
 
+// Horloge économe en batterie : un seul réveil par minute (aligné sur la
+// minute pile), et aucun timer tant que la page est masquée / écran éteint.
+let _clockTimer = null;
+function _scheduleClockTick() {
+  clearTimeout(_clockTimer);
+  if (document.hidden) return;
+  const now = new Date();
+  const msToNextMinute = 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50;
+  _clockTimer = setTimeout(() => { renderClock(); renderGreeting(); _scheduleClockTick(); }, msToNextMinute);
+}
+function startClock() {
+  renderClock();
+  _scheduleClockTick();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { clearTimeout(_clockTimer); _clockTimer = null; }
+    else { renderClock(); renderGreeting(); _scheduleClockTick(); }
+  });
+}
+
 // ============================================================
 //                    INIT
 // ============================================================
 function init() {
   renderGreeting();
-  renderClock();
-  setInterval(renderClock, 1000);
+  startClock();
 
   renderToday();
   renderStats();

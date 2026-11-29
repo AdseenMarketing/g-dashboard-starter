@@ -1079,9 +1079,11 @@ body::after {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
+/* Pulse en opacity uniquement (géré par le compositeur GPU) au lieu
+   d'animer box-shadow, qui forçait un repaint à chaque frame (~60/s). */
 @keyframes pulse {
-  0%, 100% { box-shadow: 0 0 8px var(--cyan); }
-  50%      { box-shadow: 0 0 18px var(--cyan); }
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
 }
 @keyframes blink {
   50% { opacity: 0.35; }
@@ -3913,6 +3915,24 @@ svg.hud-pie.is-hovering .hud-segment:hover {
 @keyframes voiceRing {
   0%   { transform: scale(1);   opacity: 0.6; }
   100% { transform: scale(2.3); opacity: 0; }
+}
+
+/* ─── Économie batterie sur mobile / tablette (écran tactile) ───
+   Sur téléphone, les boucles décoratives infinies empêchent l'écran de
+   rester "au repos" et maintiennent le GPU actif en permanence.
+   On les coupe, ainsi que les calques plein écran fixes (grain, grille)
+   et les flous d'arrière-plan, quasi invisibles sur petit écran. */
+@media (hover: none) and (pointer: coarse) {
+  .header__brand::before,
+  .clock__time .sep { animation: none; }
+  body::before,
+  body::after { display: none; }
+  .modal-backdrop,
+  #hud-tooltip,
+  #invoice-overlay {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }
 
 .voice-bubble {
