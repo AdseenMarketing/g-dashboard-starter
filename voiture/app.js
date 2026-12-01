@@ -641,7 +641,7 @@
       items = s.items.map((x) => ({ id: uid(), photos: [], ...x }));
       if (s.car && !Object.keys(car).length) car = s.car;
     } else {
-      const when = s.updated ? ` du ${parseDate(s.updated).toLocaleDateString("fr-FR")}` : "";
+      const when = s.updated ? ` du ${parseDate(String(s.updated).slice(0, 10)).toLocaleDateString("fr-FR")}` : "";
       if (!confirm(`Nouvelles données disponibles (mise à jour${when}).\nLes appliquer ? Vos photos et vos échéances ajoutées à la main sont conservées.`)) return;
       const used = new Set();
       const merged = s.items.map((x) => {
