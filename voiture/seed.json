@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01",
+  "updated": "2026-12-01.2",
   "car": {
     "name": "Dacia Logan II Diesel",
     "plate": "25571-A-38",
@@ -20,7 +20,8 @@
         2,
         1
       ],
-      "notes": "Dernière visite : 01/12/2026 à 113 959 km, résultat favorable, aucun défaut constaté (DEKRA – Securex Agadir, 14 av. Kadi Ayad, tél. 05 28 22 04 12).\nProchaine visite indiquée sur le PV : 30/11/2027."
+      "notes": "Dernière visite : 01/12/2026 à 113 959 km, favorable, aucun défaut (DEKRA – Securex Agadir, 14 av. Kadi Ayad, tél. 05 28 22 04 12). Prix : 350 DH.\n💡 Idéalement, payer quelqu'un pour y aller : ça prend toute la matinée.\nSinon : arriver à 7h00 pile pour prendre un ticket (ouverture à 7h30). Les voitures passent 2 par 2, environ 20 min par paire. Avec le ticket n°11 → passage vers 9h30, puis ~45 min de papiers : compter ~3h au total.",
+      "price": 350
     },
     {
       "type": "assurance",
