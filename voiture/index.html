@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ma Voiture</title>
+  <meta name="theme-color" content="#0b1412" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f6f5" media="(prefers-color-scheme: light)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ma Voiture">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-top">
+      <div class="hero-id">
+        <span class="hero-kicker">Ma voiture</span>
+        <h1 id="carName">Ma Voiture</h1>
+        <div class="hero-tags">
+          <span class="plate" id="carPlate" hidden></span>
+          <button class="km-chip" id="carKm" type="button" title="Mettre à jour le kilométrage">— km</button>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="icon-btn" id="btnIcsAll" type="button" aria-label="Tout exporter vers le calendrier" title="Tout exporter vers le calendrier">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSettings" type="button" aria-label="Réglages" title="Réglages">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="sub" id="carSub" hidden></p>
+    <div class="stats">
+      <div class="stat late"><span class="stat-n" id="statLate">0</span><span class="stat-l">En retard</span></div>
+      <div class="stat soon"><span class="stat-n" id="statSoon">0</span><span class="stat-l">Sous 30 jours</span></div>
+      <div class="stat ok"><span class="stat-n" id="statOk">0</span><span class="stat-l">À jour</span></div>
+    </div>
+  </header>
+
+  <main>
+    <section id="banner" class="banner" hidden></section>
+
+    <div class="list-head">
+      <h2>Échéances</h2>
+      <div class="segmented" role="tablist" aria-label="Trier">
+        <button type="button" data-sort="priority" role="tab">Priorité</button>
+        <button type="button" data-sort="date" role="tab">Date</button>
+      </div>
+    </div>
+
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="empty" hidden>Aucune échéance pour l'instant.<br>Ajoutez votre assurance, visite technique, révision…</p>
+
+    <details class="history-box" id="historyBox" hidden>
+      <summary>Historique <span id="historyCount"></span></summary>
+      <ul id="history" class="history"></ul>
+    </details>
+  </main>
+
+  <button class="fab" id="btnAdd" type="button" aria-label="Ajouter une échéance">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span>
+  </button>
+
+  <!-- Formulaire échéance -->
+  <dialog id="dlgItem">
+    <form id="formItem" method="dialog">
+      <h2 id="dlgItemTitle">Nouvelle échéance</h2>
+      <label>Type
+        <select name="type" id="fType"></select>
+      </label>
+      <label>Intitulé
+        <input name="title" id="fTitle" required placeholder="ex. Assurance MAAF">
+      </label>
+      <div class="row">
+        <label>Date d'échéance
+          <input type="date" name="date" id="fDate" required>
+        </label>
+        <label>Répéter tous les
+          <select name="every" id="fEvery">
+            <option value="0">Jamais</option>
+            <option value="1">1 mois</option>
+            <option value="3">3 mois</option>
+            <option value="6">6 mois</option>
+            <option value="12">1 an</option>
+            <option value="24">2 ans</option>
+            <option value="36">3 ans</option>
+            <option value="48">4 ans</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label>Kilométrage max <small>(optionnel)</small>
+          <input type="number" name="km" id="fKm" inputmode="numeric" placeholder="ex. 60000">
+        </label>
+        <label>Montant <small>(optionnel)</small>
+          <input type="number" name="price" id="fPrice" step="0.01" inputmode="decimal">
+        </label>
+      </div>
+      <fieldset class="reminders">
+        <legend>Me prévenir</legend>
+        <label class="chk"><input type="checkbox" name="r" value="60"> 2 mois avant</label>
+        <label class="chk"><input type="checkbox" name="r" value="30"> 1 mois avant</label>
+        <label class="chk"><input type="checkbox" name="r" value="7"> 1 semaine avant</label>
+        <label class="chk"><input type="checkbox" name="r" value="2"> 2 jours avant</label>
+        <label class="chk"><input type="checkbox" name="r" value="1"> la veille</label>
+        <label class="chk"><input type="checkbox" name="r" value="0"> le jour J</label>
+      </fieldset>
+      <label>Notes
+        <textarea name="notes" id="fNotes" rows="3" placeholder="Garage, n° de contrat, contact…"></textarea>
+      </label>
+      <div class="photos-edit">
+        <span>Photos / documents</span>
+        <div id="fPhotos" class="thumbs"></div>
+        <label class="btn small file-btn">📷 Ajouter une photo
+          <input type="file" id="fPhotoInput" accept="image/*" multiple hidden>
+        </label>
+      </div>
+      <menu>
+        <button type="button" class="btn danger" id="btnDelete" hidden>Supprimer</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" value="cancel" id="btnCancel">Annuler</button>
+        <button type="submit" class="btn primary" value="ok">Enregistrer</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <!-- Réglages -->
+  <dialog id="dlgSettings">
+    <form id="formSettings" method="dialog">
+      <h2>Mon véhicule</h2>
+      <label>Nom <input name="name" placeholder="ex. Clio 4"></label>
+      <div class="row">
+        <label>Immatriculation <input name="plate" placeholder="AB-123-CD"></label>
+        <label>Kilométrage actuel <input name="km" type="number" inputmode="numeric"></label>
+      </div>
+      <label>Date de 1ʳᵉ mise en circulation <input name="firstReg" type="date"></label>
+      <div class="row">
+        <label>Pays
+          <select name="country"><option value="FR">France</option><option value="MA">Maroc</option></select>
+        </label>
+        <label>Devise
+          <select name="currency"><option value="EUR">Euro (€)</option><option value="MAD">Dirham (DH)</option></select>
+        </label>
+      </div>
+
+      <h2>Rappels sur le téléphone</h2>
+      <p class="hint">Le plus fiable : <b>📅 Tout au calendrier</b>. Le fichier s'ouvre dans l'agenda du téléphone, qui envoie les notifications même si l'appli est fermée.</p>
+      <button type="button" class="btn" id="btnNotif">🔔 Activer aussi les notifications de l'appli</button>
+
+      <h2>Sauvegarde</h2>
+      <div class="row">
+        <button type="button" class="btn" id="btnExport">⬇︎ Exporter</button>
+        <label class="btn file-btn">⬆︎ Importer
+          <input type="file" id="importInput" accept="application/json" hidden>
+        </label>
+      </div>
+      <menu>
+        <span class="spacer"></span>
+        <button type="submit" class="btn primary">OK</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="dlgPhoto" class="photo-viewer">
+    <img id="viewerImg" alt="">
+    <form method="dialog"><button class="btn">Fermer</button></form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -60,6 +60,14 @@ demande à Claude de le faire pour toi (voir `CLAUDE_PROMPT.md`).
 
 ---
 
+## Bonus : appli « Ma Voiture »
+
+Le dossier [`voiture/`](voiture/README.md) contient une petite appli mobile pour suivre
+assurance, contrôle technique, révision… avec rappels dans l'agenda du téléphone.
+En local : http://localhost:4739/voiture/
+
+---
+
 ## Comment ça stocke mes données ?
 
 - Les exemples sont dans **`data.js`** (un seul fichier, commenté en
