@@ -180,42 +180,75 @@
   }
 
   // ---------------------------------------------------------------- render
+  const ICON_BG = { assurance: "#3b82f6", ct: "#8b5cf6", revision: "#14b8a6", vidange: "#f59e0b", pneus: "#64748b",
+    freins: "#ef4444", batterie: "#22c55e", financement: "#0ea5e9", vignette: "#ec4899", papiers: "#a855f7", autre: "#94a3b8" };
+
+  function progress(it, n, kmLeft) {
+    // Part écoulée du cycle (date) ou du kilométrage, pour la barre de progression
+    if (kmLeft !== null) {
+      const span = it.every === 12 ? 10000 : Math.max(10000, Number(it.km) - (Number(car.km) - 1));
+      return Math.max(0, Math.min(1, 1 - kmLeft / span));
+    }
+    if (!it.every) return null;
+    const total = it.every * 30.4;
+    return Math.max(0, Math.min(1, 1 - n / total));
+  }
+
+  function countdown(n, kmLeft) {
+    if (kmLeft !== null && kmLeft < 0) return { big: `+${(-kmLeft).toLocaleString("fr-FR")}`, small: "km dépassés" };
+    if (n < 0) return { big: `${-n}`, small: -n > 1 ? "jours de retard" : "jour de retard" };
+    if (n === 0) return { big: "Auj.", small: "aujourd'hui" };
+    if (n < 60) return { big: `${n}`, small: n > 1 ? "jours" : "jour" };
+    if (n < 730) return { big: `${Math.round(n / 30.4)}`, small: "mois" };
+    return { big: `${Math.round(n / 365)}`, small: "ans" };
+  }
+
   function render() {
-    const name = car.name || "Ma Voiture";
-    $("#carName").textContent = name;
-    const bits = [car.plate, car.km ? `${Number(car.km).toLocaleString("fr-FR")} km` : ""].filter(Boolean);
-    $("#carSub").textContent = bits.length ? bits.join(" · ") : "Touchez ⚙︎ pour renseigner votre véhicule";
+    $("#carName").textContent = car.name || "Ma Voiture";
+    const plate = $("#carPlate");
+    plate.hidden = !car.plate;
+    plate.textContent = car.plate || "";
+    $("#carKm").textContent = car.km ? `${Number(car.km).toLocaleString("fr-FR")} km` : "Ajouter le km";
+    const sub = $("#carSub");
+    sub.hidden = !!(car.name || car.plate);
+    sub.textContent = "Touchez ⚙︎ pour renseigner votre véhicule";
+    document.querySelectorAll("[data-sort]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sort === sortMode)));
 
     const sorted = sortItems(items);
     const list = $("#list");
     list.innerHTML = "";
     $("#empty").hidden = sorted.length > 0;
 
-    let late = 0, soon = 0;
+    let late = 0, soon = 0, ok = 0;
     for (const it of sorted) {
       const t = TYPES[it.type] || TYPES.autre;
       const { n, kmLeft, st } = assess(it);
-      if (st === "late") late++; else if (st === "soon") soon++;
+      if (st === "late") late++; else if (st === "soon") soon++; else ok++;
+      const cd = countdown(n, kmLeft);
+      const pr = progress(it, n, kmLeft);
+      const kmLine = it.km ? `ou à ${Number(it.km).toLocaleString("fr-FR")} km${kmLeft !== null ? ` · ${kmLeft >= 0 ? `encore ${kmLeft.toLocaleString("fr-FR")} km` : `dépassé de ${(-kmLeft).toLocaleString("fr-FR")} km`}` : ""}` : "";
       const li = document.createElement("li");
-      li.className = `item ${st}`;
+      li.className = `card ${st}`;
       li.innerHTML = `
-        <div class="item-head">
-          <span class="item-emoji" aria-hidden="true">${t.emoji}</span>
-          <div class="item-main">
-            <p class="item-title">${esc(it.title)}</p>
-            <div class="item-meta">${esc(fmtLong(it.date))}${it.every ? ` · ${everyLabel(it.every)}` : ""}</div>
-            ${it.km ? `<div class="item-meta">ou à ${Number(it.km).toLocaleString("fr-FR")} km${kmLeft !== null ? ` (${kmLeft >= 0 ? `encore ${kmLeft.toLocaleString("fr-FR")} km` : `dépassé de ${(-kmLeft).toLocaleString("fr-FR")} km`})` : ""}</div>` : ""}
-            ${it.price ? `<div class="item-meta">${money(it.price)}</div>` : ""}
+        <div class="card-head">
+          <span class="card-icon" style="--ic:${ICON_BG[it.type] || ICON_BG.autre}" aria-hidden="true">${t.emoji}</span>
+          <div class="card-main">
+            <span class="card-type">${esc(t.label)}</span>
+            <p class="card-title">${esc(it.title)}</p>
+            <div class="card-meta">${esc(fmtLong(it.date))}${it.every ? ` · ${everyLabel(it.every)}` : ""}</div>
+            ${kmLine ? `<div class="card-meta">${kmLine}</div>` : ""}
           </div>
-          <span class="pill">${kmLeft !== null && kmLeft < 0 && n >= 0 ? "Km dépassé" : relative(n)}</span>
+          <div class="count"><span class="count-big">${cd.big}</span><span class="count-small">${cd.small}</span></div>
         </div>
-        ${it.notes ? `<p class="item-notes">${esc(it.notes)}</p>` : ""}
+        ${pr !== null ? `<div class="bar" aria-hidden="true"><span style="width:${Math.round(pr * 100)}%"></span></div>` : ""}
+        ${it.price ? `<span class="chip">${money(it.price)}</span>` : ""}
+        ${it.notes ? `<details class="notes"><summary>Notes</summary><p>${esc(it.notes)}</p></details>` : ""}
         <div class="thumbs" data-photos></div>
-        <div class="item-actions">
-          <button class="btn small" data-act="done">✓ Fait</button>
-          <button class="btn small" data-act="ics">📅 Calendrier</button>
-          <a class="btn small" target="_blank" rel="noopener" href="${googleLink(it)}">Google Agenda</a>
-          <button class="btn small" data-act="edit">Modifier</button>
+        <div class="card-actions">
+          <button class="act act-done" data-act="done" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Fait</button>
+          <button class="act" data-act="ics" type="button" title="Ajouter au calendrier du téléphone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</button>
+          <a class="act" target="_blank" rel="noopener" href="${googleLink(it)}" title="Ouvrir dans Google Agenda">Google</a>
+          <button class="act act-icon" data-act="edit" type="button" aria-label="Modifier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
         </div>`;
       li.querySelector('[data-act="done"]').onclick = () => markDone(it.id);
       li.querySelector('[data-act="ics"]').onclick = () => exportICS([it], slug(it.title));
@@ -223,22 +256,25 @@
       renderThumbs(li.querySelector("[data-photos]"), it.photos || [], null);
       list.appendChild(li);
     }
+    $("#statLate").textContent = late;
+    $("#statSoon").textContent = soon;
+    $("#statOk").textContent = ok;
 
     const b = $("#banner");
-    if (late || soon) {
+    const first = sorted[0];
+    if (first && late) {
       b.hidden = false;
-      b.className = "banner" + (late ? "" : " soon");
-      b.textContent = late
-        ? `⚠ ${late} échéance${late > 1 ? "s" : ""} en retard${soon ? ` · ${soon} à venir sous ${SOON_DAYS}\u00a0j` : ""}`
-        : `⏳ ${soon} échéance${soon > 1 ? "s" : ""} dans les ${SOON_DAYS}\u00a0prochains jours`;
+      b.className = "banner";
+      b.innerHTML = `<strong>À faire en priorité :</strong> ${esc(first.title)}`;
     } else b.hidden = true;
 
     const h = $("#history");
     h.innerHTML = "";
-    $("#doneTitle").hidden = history.length === 0;
+    $("#historyBox").hidden = history.length === 0;
+    $("#historyCount").textContent = history.length ? `(${history.length})` : "";
     for (const e of history.slice(0, 20)) {
       const li = document.createElement("li");
-      li.textContent = `✓ ${e.title} — fait le ${new Date(e.doneAt).toLocaleDateString("fr-FR")} (échéance du ${parseDate(e.date).toLocaleDateString("fr-FR")})`;
+      li.innerHTML = `<span>✓ ${esc(e.title)}</span><small>fait le ${new Date(e.doneAt).toLocaleDateString("fr-FR")}</small>`;
       h.appendChild(li);
     }
   }
@@ -469,9 +505,21 @@
     const p = new URLSearchParams({ action: "TEMPLATE", text: `${t.emoji} ${it.title}`, dates: `${start}/${end}`, details: describe(it) });
     return `https://calendar.google.com/calendar/render?${p}`;
   }
-  const sortSel = $("#sortMode");
-  sortSel.value = sortMode;
-  sortSel.onchange = () => { sortMode = sortSel.value; save(LS_SORT, sortMode); render(); };
+  document.querySelectorAll("[data-sort]").forEach((btn) => {
+    btn.onclick = () => { sortMode = btn.dataset.sort; save(LS_SORT, sortMode); render(); };
+  });
+
+  // Mise à jour rapide du kilométrage depuis l'en-tête
+  $("#carKm").onclick = () => {
+    const v = prompt("Kilométrage actuel du compteur :", car.km || "");
+    if (v === null) return;
+    const km = Number(String(v).replace(/[^0-9]/g, ""));
+    if (!km) return toast("Kilométrage invalide");
+    car = { ...car, km };
+    save(LS_CAR, car);
+    render();
+    toast("Kilométrage mis à jour ✓");
+  };
 
   $("#btnIcsAll").onclick = () => exportICS([...items].sort((a, b) => a.date.localeCompare(b.date)), "voiture-echeances");
 

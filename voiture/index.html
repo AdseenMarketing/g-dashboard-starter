@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ma Voiture</title>
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#0b1412" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f6f5" media="(prefers-color-scheme: light)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Ma Voiture">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,34 +15,56 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="top">
-    <div>
-      <h1 id="carName">Ma Voiture</h1>
-      <p class="sub" id="carSub">Touchez ⚙︎ pour renseigner votre véhicule</p>
+  <header class="hero">
+    <div class="hero-top">
+      <div class="hero-id">
+        <span class="hero-kicker">Ma voiture</span>
+        <h1 id="carName">Ma Voiture</h1>
+        <div class="hero-tags">
+          <span class="plate" id="carPlate" hidden></span>
+          <button class="km-chip" id="carKm" type="button" title="Mettre à jour le kilométrage">— km</button>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button class="icon-btn" id="btnIcsAll" type="button" aria-label="Tout exporter vers le calendrier" title="Tout exporter vers le calendrier">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSettings" type="button" aria-label="Réglages" title="Réglages">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
     </div>
-    <button class="icon-btn" id="btnSettings" aria-label="Réglages">⚙︎</button>
+    <p class="sub" id="carSub" hidden></p>
+    <div class="stats">
+      <div class="stat late"><span class="stat-n" id="statLate">0</span><span class="stat-l">En retard</span></div>
+      <div class="stat soon"><span class="stat-n" id="statSoon">0</span><span class="stat-l">Sous 30 jours</span></div>
+      <div class="stat ok"><span class="stat-n" id="statOk">0</span><span class="stat-l">À jour</span></div>
+    </div>
   </header>
 
   <main>
     <section id="banner" class="banner" hidden></section>
 
-    <div class="toolbar">
-      <button class="btn primary" id="btnAdd">＋ Ajouter une échéance</button>
-      <button class="btn" id="btnIcsAll" title="Exporter toutes les échéances vers le calendrier">📅 Tout au calendrier</button>
+    <div class="list-head">
+      <h2>Échéances</h2>
+      <div class="segmented" role="tablist" aria-label="Trier">
+        <button type="button" data-sort="priority" role="tab">Priorité</button>
+        <button type="button" data-sort="date" role="tab">Date</button>
+      </div>
     </div>
-    <label class="sort">Trier par
-      <select id="sortMode">
-        <option value="priority">⚠ Priorité (danger puis date)</option>
-        <option value="date">📅 Date</option>
-      </select>
-    </label>
 
     <ul id="list" class="list"></ul>
-    <p id="empty" class="empty" hidden>Aucune échéance. Ajoutez votre assurance, contrôle technique, révision…</p>
+    <p id="empty" class="empty" hidden>Aucune échéance pour l'instant.<br>Ajoutez votre assurance, visite technique, révision…</p>
 
-    <h2 class="section-title" id="doneTitle" hidden>Historique</h2>
-    <ul id="history" class="history"></ul>
+    <details class="history-box" id="historyBox" hidden>
+      <summary>Historique <span id="historyCount"></span></summary>
+      <ul id="history" class="history"></ul>
+    </details>
   </main>
+
+  <button class="fab" id="btnAdd" type="button" aria-label="Ajouter une échéance">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Ajouter</span>
+  </button>
 
   <!-- Formulaire échéance -->
   <dialog id="dlgItem">

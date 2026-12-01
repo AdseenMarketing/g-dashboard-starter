@@ -26,6 +26,16 @@ L'appli est un simple site statique. Il faut la servir en **HTTPS** (obligatoire
 
 ### Sur ton VPS (recommandé)
 
+**En une commande**, connecté en SSH sur le VPS (Debian / Ubuntu) :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AdseenMarketing/g-dashboard-starter/claude/quirky-fermi-qtruto/voiture/deploy/install-vps.sh | sudo bash -s -- voiture.ton-domaine.com
+```
+
+Le script récupère l'appli, l'installe dans `/var/www/ma-voiture` et active le HTTPS (Caddy, ou nginx + certbot si nginx est déjà installé). Sans nom de domaine, il la sert sur `http://IP-du-VPS:8080`. Relancer la commande met l'appli à jour.
+
+**Ou à la main :**
+
 1. Crée un sous-domaine (ex. `voiture.ton-domaine.com`) qui pointe vers l'IP du VPS (enregistrement DNS de type A).
 2. Depuis ton ordinateur : `./voiture/deploy/deploy.sh utilisateur@ip-du-vps` (copie les fichiers dans `/var/www/ma-voiture`).
 3. Sur le VPS, active le HTTPS :
