@@ -2,7 +2,7 @@
   "car": {
     "name": "Dacia Logan II Diesel",
     "plate": "25571-A-38",
-    "km": 113782,
+    "km": 113959,
     "firstReg": "2020-09-17",
     "country": "MA",
     "currency": "MAD"
@@ -11,7 +11,7 @@
     {
       "type": "ct",
       "title": "Visite technique",
-      "date": "2026-11-19",
+      "date": "2027-11-30",
       "every": 12,
       "reminders": [
         30,
@@ -19,7 +19,7 @@
         2,
         1
       ],
-      "notes": "Date de la prochaine visite indiquée sur le PV du 20/11/2025 (DEKRA – Securex Agadir, 14 av. Kadi Ayad, tél. 05 28 22 04 12).\nSi elle est déjà faite, appuyez sur « ✓ Fait »."
+      "notes": "Dernière visite : 01/12/2026 à 113 959 km, résultat favorable, aucun défaut constaté (DEKRA – Securex Agadir, 14 av. Kadi Ayad, tél. 05 28 22 04 12).\nProchaine visite indiquée sur le PV : 30/11/2027."
     },
     {
       "type": "assurance",
@@ -46,7 +46,7 @@
         2,
         1
       ],
-      "notes": "Tous les 10 000 km ou 1 an, au premier des deux termes atteint.\nDernière révision : 23/12/2025 à 99 025 km (Sodisma Agadir, tél. 05 28 22 07 07), avec kit de distribution, kit accessoires et liquide de refroidissement : 3 148,79 DH.\n⚠ Compteur à 113 782 km le 28/11/2026 : échéance de 109 025 km dépassée de 4 757 km. Prendre rendez-vous rapidement."
+      "notes": "Tous les 10 000 km ou 1 an, au premier des deux termes atteint.\nDernière révision : 23/12/2025 à 99 025 km (Sodisma Agadir, tél. 05 28 22 07 07), avec kit de distribution, kit accessoires et liquide de refroidissement : 3 148,79 DH.\n⚠ Compteur à 113 959 km le 01/12/2026 : échéance de 109 025 km dépassée de 4 934 km. Prendre rendez-vous rapidement."
     },
     {
       "type": "autre",
