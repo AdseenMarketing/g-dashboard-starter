@@ -1,5 +1,5 @@
 // Ma Voiture — fonctionne hors ligne (réseau d'abord, cache en secours)
-const CACHE = "ma-voiture-v2";
+const CACHE = "ma-voiture-v3";
 const FILES = ["./", "index.html", "styles.css", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon.svg", "seed.json"];
 
 self.addEventListener("install", (e) => {

@@ -566,22 +566,53 @@
   };
 
   // Premier lancement : charger les échéances pré-remplies (seed.json), s'il y en a
-  async function seedIfEmpty() {
-    if (localStorage.getItem(LS_ITEMS) !== null || location.protocol === "file:") return;
+  // Données de départ (seed.json) : chargées au premier lancement, puis proposées
+  // à nouveau quand leur champ « updated » change. Les photos et les échéances
+  // ajoutées à la main sont conservées.
+  const LS_SEED = "voiture.seed.v1";
+  async function syncSeed() {
+    if (location.protocol === "file:") return;
+    let s;
     try {
       const r = await fetch("seed.json", { cache: "no-store" });
       if (!r.ok) return;
-      const s = await r.json();
-      if (Array.isArray(s.items)) { items = s.items.map((x) => ({ id: uid(), photos: [], ...x })); save(LS_ITEMS, items); }
-      if (s.car && !Object.keys(car).length) { car = s.car; save(LS_CAR, car); }
-    } catch {}
+      s = await r.json();
+    } catch { return; }
+    if (!Array.isArray(s.items)) return;
+    const version = s.updated || "initial";
+    const fresh = localStorage.getItem(LS_ITEMS) === null;
+    if (!fresh && load(LS_SEED, null) === version) return;
+    save(LS_SEED, version);
+
+    if (fresh) {
+      items = s.items.map((x) => ({ id: uid(), photos: [], ...x }));
+      if (s.car && !Object.keys(car).length) car = s.car;
+    } else {
+      const when = s.updated ? ` du ${parseDate(s.updated).toLocaleDateString("fr-FR")}` : "";
+      if (!confirm(`Nouvelles données disponibles (mise à jour${when}).\nLes appliquer ? Vos photos et vos échéances ajoutées à la main sont conservées.`)) return;
+      const used = new Set();
+      const merged = s.items.map((x) => {
+        const old = items.find((it) => !used.has(it.id) && it.type === x.type && it.title === x.title)
+          || items.find((it) => !used.has(it.id) && it.type === x.type && ["ct", "assurance", "revision", "vignette"].includes(x.type));
+        if (old) used.add(old.id);
+        return { id: old ? old.id : uid(), photos: old ? old.photos || [] : [], ...x };
+      });
+      const seedTitles = new Set(s.items.map((x) => x.title));
+      const custom = items.filter((it) => !used.has(it.id) && !seedTitles.has(it.title) && !it.fromSeed);
+      items = [...merged.map((x) => ({ ...x, fromSeed: true })), ...custom];
+      if (s.car) car = { ...car, ...s.car };
+      toast("Données mises à jour ✓");
+    }
+    items = items.map((x) => (s.items.some((y) => y.title === x.title) ? { ...x, fromSeed: true } : x));
+    save(LS_ITEMS, items);
+    save(LS_CAR, car);
   }
 
   // ---------------------------------------------------------------- start
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
-  seedIfEmpty().then(() => { render(); checkNotifications(); });
+  syncSeed().then(() => { render(); checkNotifications(); });
   setInterval(() => { render(); checkNotifications(); }, 60 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); checkNotifications(); } });
 })();
