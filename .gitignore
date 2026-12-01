@@ -10,3 +10,4 @@ secrets.json
 # Backups locaux
 _backup/
 *.bak
+voiture/email/out.json

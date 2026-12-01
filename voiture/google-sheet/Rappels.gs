@@ -157,7 +157,7 @@ function html(liste, kmActuel, tz, sheetUrl) {
       <a href="${APP_URL}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;font:700 15px/1 -apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:15px 26px;border-radius:14px;">Ouvrir Ma Voiture</a>
     </td></tr>
     <tr><td align="center" style="padding:14px 8px 0;${font}font-size:12px;color:#6b7a76;line-height:1.6;">
-      C'est fait ? Mets à jour la date dans le <a href="${sheetUrl}" style="color:#0d9488;">Google Sheet</a> (ou dis-le à Claude).<br>
+      C'est fait ? Dis-le à Claude (ex. « révision faite à 115 000 km ») pour mettre à jour la prochaine date.<br>
       Rappels envoyés 1 mois, 1 semaine, 2 jours et la veille de chaque échéance${RECAP_RETARDS ? ', et chaque lundi pour les retards' : ''}.
     </td></tr>
   </table>
