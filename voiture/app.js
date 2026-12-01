@@ -155,8 +155,8 @@
   // ---------------------------------------------------------------- priorité
   // Danger : 3 = interdit de rouler / sécurité, 2 = entretien important, 1 = le reste
   const DANGER = { assurance: 3, ct: 3, freins: 3, revision: 2, vidange: 2, pneus: 2, batterie: 2, vignette: 2, papiers: 2, financement: 1, autre: 1 };
-  const LS_SORT = "voiture.sort.v1";
-  let sortMode = load(LS_SORT, "priority");
+  const LS_SORT = "voiture.sort.v2";
+  let sortMode = load(LS_SORT, "urgent");
 
   function assess(it) {
     const n = daysUntil(it.date);
@@ -167,15 +167,20 @@
     return { n, kmLeft, st };
   }
   const RANK = { late: 0, soon: 1, ok: 2 };
+  // Date « effective » : une échéance au kilométrage déjà dépassé est due aujourd'hui
+  function dueDate(it) {
+    const { kmLeft } = assess(it);
+    return kmLeft !== null && kmLeft < 0 ? fmtISO(today()) < it.date ? fmtISO(today()) : it.date : it.date;
+  }
   function sortItems(list) {
-    const byDate = (a, b) => a.date.localeCompare(b.date);
-    if (sortMode === "date") return [...list].sort(byDate);
+    const byDue = (a, b) => dueDate(a).localeCompare(dueDate(b)) || a.date.localeCompare(b.date);
+    if (sortMode === "urgent") return [...list].sort(byDue);
     return [...list]
       .map((it) => ({ it, a: assess(it) }))
       .sort((x, y) =>
         RANK[x.a.st] - RANK[y.a.st] ||
         (DANGER[y.it.type] || 1) - (DANGER[x.it.type] || 1) ||
-        byDate(x.it, y.it))
+        byDue(x.it, y.it))
       .map((x) => x.it);
   }
 
