@@ -249,6 +249,7 @@
         ${it.price ? `<span class="chip">${money(it.price)}</span>` : ""}
         ${it.notes ? `<details class="notes"><summary>Notes</summary><p>${esc(it.notes)}</p></details>` : ""}
         <div class="thumbs" data-photos></div>
+        <button class="docs-chip" data-act="docs" type="button" hidden>📎 <span data-docs-count></span></button>
         <div class="card-actions">
           <button class="act act-done" data-act="done" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Fait</button>
           <button class="act" data-act="ics" type="button" title="Ajouter au calendrier du téléphone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</button>
@@ -258,6 +259,7 @@
       li.querySelector('[data-act="done"]').onclick = () => markDone(it.id);
       li.querySelector('[data-act="ics"]').onclick = () => exportICS([it], slug(it.title));
       li.querySelector('[data-act="edit"]').onclick = () => openItem(it.id);
+      attachDocsChip(li.querySelector('[data-act="docs"]'), it);
       renderThumbs(li.querySelector("[data-photos]"), it.photos || [], null);
       list.appendChild(li);
     }
@@ -661,11 +663,119 @@
     save(LS_CAR, car);
   }
 
+  // ---------------------------------------------------------------- documents chiffrés
+  // docs/index.json liste les documents ; chaque fichier .bin est chiffré (AES-256-GCM).
+  // Le code est demandé une fois par appareil puis gardé dans ce navigateur.
+  const LS_DOCPASS = "voiture.docs.pass";
+  let docsIndex = null, docsKey = null;
+  const docUrls = new Map();
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  async function loadDocsIndex() {
+    if (docsIndex) return docsIndex;
+    try {
+      const r = await fetch("docs/index.json", { cache: "no-cache" });
+      docsIndex = r.ok ? await r.json() : { docs: [], categories: [] };
+    } catch { docsIndex = { docs: [], categories: [] }; }
+    return docsIndex;
+  }
+  function docsFor(it) {
+    if (!docsIndex) return [];
+    return docsIndex.docs.filter((d) => {
+      if (!d.item) return false;
+      const [type, word] = d.item.split(":");
+      return type === it.type && (!word || it.title.toLowerCase().includes(word));
+    });
+  }
+  function attachDocsChip(btn, it) {
+    const list = docsFor(it);
+    if (!list.length) return;
+    btn.hidden = false;
+    btn.querySelector("[data-docs-count]").textContent = list.length > 1 ? `${list.length} documents` : "1 document";
+    btn.onclick = () => openDocs(list, it.title);
+  }
+  async function deriveKey(pass) {
+    const k = docsIndex.kdf;
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: k.hash, iterations: k.iterations, salt: b64(k.salt) },
+      base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  }
+  async function decrypt(key, buf) {
+    const u = new Uint8Array(buf);
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, key, u.slice(12));
+  }
+  async function unlock() {
+    if (docsKey) return true;
+    if (!window.crypto?.subtle) { toast("Ouvrez l'appli en HTTPS pour voir les documents"); return false; }
+    let pass = null;
+    try { pass = localStorage.getItem(LS_DOCPASS); } catch {}
+    for (let tries = 0; tries < 3; tries++) {
+      if (!pass) pass = prompt("Code des documents (donné par Claude) :");
+      if (!pass) return false;
+      pass = pass.trim();
+      try {
+        const key = await deriveKey(pass);
+        const txt = new TextDecoder().decode(await decrypt(key, b64(docsIndex.check)));
+        if (txt === "ma-voiture-ok") {
+          docsKey = key;
+          try { localStorage.setItem(LS_DOCPASS, pass); } catch {}
+          return true;
+        }
+      } catch {}
+      toast("Code incorrect");
+      pass = null;
+    }
+    return false;
+  }
+  async function docUrl(d) {
+    if (docUrls.has(d.id)) return docUrls.get(d.id);
+    const r = await fetch("docs/" + d.file);
+    const plain = await decrypt(docsKey, await r.arrayBuffer());
+    const u = URL.createObjectURL(new Blob([plain], { type: "image/jpeg" }));
+    docUrls.set(d.id, u);
+    return u;
+  }
+  function fmtShort(s) { return parseDate(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }); }
+
+  async function openDocs(list, title) {
+    await loadDocsIndex();
+    if (!docsIndex.docs.length) return toast("Aucun document");
+    if (!(await unlock())) return;
+    const all = !list;
+    list = list || docsIndex.docs;
+    $("#docsTitle").textContent = title || "Documents";
+    const body = $("#docsBody");
+    body.innerHTML = "";
+    const groups = all ? docsIndex.categories : [["", ""]];
+    for (const [cat, label] of groups) {
+      const docs = list.filter((d) => !all || d.category === cat).sort((a, b) => b.date.localeCompare(a.date));
+      if (!docs.length) continue;
+      const sec = document.createElement("section");
+      sec.className = "docs-group";
+      sec.innerHTML = (label ? `<h3>${esc(label)} <span>${docs.length}</span></h3>` : "") + `<div class="docs-grid"></div>`;
+      const grid = sec.querySelector(".docs-grid");
+      for (const d of docs) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "doc";
+        b.innerHTML = `<span class="doc-img"><span class="doc-spin"></span></span><span class="doc-title">${esc(d.title)}</span><span class="doc-date">${fmtShort(d.date)}</span>`;
+        grid.appendChild(b);
+        docUrl(d).then((u) => {
+          b.querySelector(".doc-img").innerHTML = `<img src="${u}" alt="">`;
+          b.onclick = () => { $("#viewerImg").src = u; $("#viewerCaption").textContent = `${d.title} · ${fmtShort(d.date)}`; $("#dlgPhoto").showModal(); };
+        }).catch(() => { b.querySelector(".doc-img").textContent = "⚠"; });
+      }
+      body.appendChild(sec);
+    }
+    $("#dlgDocs").showModal();
+  }
+  $("#btnDocs").onclick = () => openDocs(null, "Documents");
+
   // ---------------------------------------------------------------- start
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
-  syncSeed().then(() => { render(); checkNotifications(); });
+  Promise.all([syncSeed(), loadDocsIndex()]).then(() => { render(); checkNotifications(); });
   setInterval(() => { render(); checkNotifications(); }, 60 * 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); checkNotifications(); } });
 })();

@@ -1,0 +1,242 @@
+{
+  "v": 1,
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 210000,
+    "salt": "h5QY3agJ0jrO9oRwjv+j5g=="
+  },
+  "check": "EdJtXnZu9/TOHDNN2voB9jWY/WWa6peAPERLntq8RgSanF302DD5Tn0=",
+  "categories": [
+    [
+      "vehicule",
+      "Véhicule"
+    ],
+    [
+      "papiers",
+      "Papiers du conducteur"
+    ],
+    [
+      "assurance",
+      "Assurance"
+    ],
+    [
+      "ct",
+      "Visite technique"
+    ],
+    [
+      "vignette",
+      "Taxe annuelle"
+    ],
+    [
+      "entretien",
+      "Entretien et réparations"
+    ],
+    [
+      "batterie",
+      "Batterie"
+    ]
+  ],
+  "docs": [
+    {
+      "id": "carte-grise-recto",
+      "title": "Carte grise — recto",
+      "category": "vehicule",
+      "date": "2020-09-17",
+      "item": "papiers:carte grise",
+      "file": "carte-grise-recto.bin"
+    },
+    {
+      "id": "carte-grise-verso",
+      "title": "Carte grise — verso",
+      "category": "vehicule",
+      "date": "2020-09-17",
+      "item": "papiers:carte grise",
+      "file": "carte-grise-verso.bin"
+    },
+    {
+      "id": "dacia-fiche-entretien",
+      "title": "Fiche entretien et garantie Dacia",
+      "category": "vehicule",
+      "date": "2020-09-17",
+      "item": "revision",
+      "file": "dacia-fiche-entretien.bin"
+    },
+    {
+      "id": "compteur-2026-11",
+      "title": "Compteur : 113 782 km",
+      "category": "vehicule",
+      "date": "2026-11-28",
+      "item": null,
+      "file": "compteur-2026-11.bin"
+    },
+    {
+      "id": "permis",
+      "title": "Permis de conduire (format papier)",
+      "category": "papiers",
+      "date": "2005-12-07",
+      "item": "papiers:permis",
+      "file": "permis.bin"
+    },
+    {
+      "id": "assurance-attestation",
+      "title": "Attestation d’assurance 20/06 → 19/12/2026",
+      "category": "assurance",
+      "date": "2026-06-20",
+      "item": "assurance",
+      "file": "assurance-attestation.bin"
+    },
+    {
+      "id": "assurance-contrat",
+      "title": "Contrat Sanlam + vignette visite technique",
+      "category": "assurance",
+      "date": "2026-06-20",
+      "item": "assurance",
+      "file": "assurance-contrat.bin"
+    },
+    {
+      "id": "ct-2026",
+      "title": "PV visite technique — favorable",
+      "category": "ct",
+      "date": "2026-12-01",
+      "item": "ct",
+      "file": "ct-2026.bin"
+    },
+    {
+      "id": "ct-2025",
+      "title": "PV visite technique — favorable",
+      "category": "ct",
+      "date": "2025-11-20",
+      "item": "ct",
+      "file": "ct-2025.bin"
+    },
+    {
+      "id": "vignette-2026",
+      "title": "Taxe annuelle 2026 (700 DH)",
+      "category": "vignette",
+      "date": "2026-01-27",
+      "item": "vignette",
+      "file": "vignette-2026.bin"
+    },
+    {
+      "id": "batterie-garantie",
+      "title": "Garantie batterie Varta",
+      "category": "batterie",
+      "date": "2026-05-08",
+      "item": "batterie",
+      "file": "batterie-garantie.bin"
+    },
+    {
+      "id": "rev-2025-or",
+      "title": "Ordre de réparation — révision + distribution",
+      "category": "entretien",
+      "date": "2025-12-23",
+      "item": "revision",
+      "file": "rev-2025-or.bin"
+    },
+    {
+      "id": "rev-2025-facture-1",
+      "title": "Facture révision + distribution (1/2) — 3 148,79 DH",
+      "category": "entretien",
+      "date": "2025-12-24",
+      "item": "revision",
+      "file": "rev-2025-facture-1.bin"
+    },
+    {
+      "id": "rev-2025-facture-2",
+      "title": "Facture révision + distribution (2/2)",
+      "category": "entretien",
+      "date": "2025-12-24",
+      "item": "revision",
+      "file": "rev-2025-facture-2.bin"
+    },
+    {
+      "id": "rev-2025-certificat",
+      "title": "Certificat de contrôle — 99 025 km",
+      "category": "entretien",
+      "date": "2025-12-23",
+      "item": "revision",
+      "file": "rev-2025-certificat.bin"
+    },
+    {
+      "id": "rev-2024-facture",
+      "title": "Facture vidange — 399 DH",
+      "category": "entretien",
+      "date": "2024-11-22",
+      "item": "revision",
+      "file": "rev-2024-facture.bin"
+    },
+    {
+      "id": "rev-2024-certificat",
+      "title": "Certificat de contrôle — 74 293 km",
+      "category": "entretien",
+      "date": "2024-11-22",
+      "item": "revision",
+      "file": "rev-2024-certificat.bin"
+    },
+    {
+      "id": "rev-2023-facture-1",
+      "title": "Facture révision (1/2) — 1 713 DH",
+      "category": "entretien",
+      "date": "2023-06-13",
+      "item": "revision",
+      "file": "rev-2023-facture-1.bin"
+    },
+    {
+      "id": "rev-2023-facture-2",
+      "title": "Facture révision (2/2)",
+      "category": "entretien",
+      "date": "2023-06-13",
+      "item": "revision",
+      "file": "rev-2023-facture-2.bin"
+    },
+    {
+      "id": "rev-2023-certificat",
+      "title": "Certificat de contrôle — 44 705 km",
+      "category": "entretien",
+      "date": "2023-06-13",
+      "item": "revision",
+      "file": "rev-2023-certificat.bin"
+    },
+    {
+      "id": "rev-2022-or",
+      "title": "Ordre de réparation — révision",
+      "category": "entretien",
+      "date": "2022-02-17",
+      "item": "revision",
+      "file": "rev-2022-or.bin"
+    },
+    {
+      "id": "rev-2022-facture",
+      "title": "Facture révision — 1 256,70 DH",
+      "category": "entretien",
+      "date": "2022-02-17",
+      "item": "revision",
+      "file": "rev-2022-facture.bin"
+    },
+    {
+      "id": "rev-2022-certificat",
+      "title": "Certificat de contrôle — 21 177 km",
+      "category": "entretien",
+      "date": "2022-02-17",
+      "item": "revision",
+      "file": "rev-2022-certificat.bin"
+    },
+    {
+      "id": "rev-2021-facture",
+      "title": "Facture révision — 581,36 DH",
+      "category": "entretien",
+      "date": "2021-07-05",
+      "item": "revision",
+      "file": "rev-2021-facture.bin"
+    },
+    {
+      "id": "rev-2021-certificat",
+      "title": "Certificat de contrôle — 10 465 km",
+      "category": "entretien",
+      "date": "2021-07-05",
+      "item": "revision",
+      "file": "rev-2021-certificat.bin"
+    }
+  ]
+}
