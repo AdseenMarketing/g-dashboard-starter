@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01.2",
+  "updated": "2026-12-18",
   "car": {
     "name": "Dacia Logan II Diesel",
     "plate": "25571-A-38",
@@ -26,7 +26,7 @@
     {
       "type": "assurance",
       "title": "Assurance Sanlam (via GFK Assurances)",
-      "date": "2026-12-19",
+      "date": "2027-06-19",
       "every": 6,
       "reminders": [
         30,
@@ -34,7 +34,8 @@
         2,
         1
       ],
-      "notes": "Contrat semestriel : garanti du 20/06/2026 au 19/12/2026 à minuit.\nCourtier : GFK Assurances, Hay Mohammadi, Agadir. Tél. 05 28 22 22 43."
+      "notes": "Contrat semestriel renouvelé le 18/12/2026 : garanti du 20/12/2026 au 19/06/2027 à minuit.\nPrime : 1 649,44 DH (1 645,33 DH + timbre espèces).\nCourtier : GFK Assurances, Hay Mohammadi, Agadir. Tél. 05 28 22 22 43.",
+      "price": 1649.44
     },
     {
       "type": "revision",
