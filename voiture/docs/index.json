@@ -135,6 +135,22 @@
       "file": "batterie-garantie.bin"
     },
     {
+      "id": "rev-2026-facture",
+      "title": "Facture révision — 661,57 DH",
+      "category": "entretien",
+      "date": "2026-12-22",
+      "item": "revision",
+      "file": "rev-2026-facture.bin"
+    },
+    {
+      "id": "rev-2026-certificat",
+      "title": "Certificat de contrôle — 115 785 km",
+      "category": "entretien",
+      "date": "2026-12-22",
+      "item": "revision",
+      "file": "rev-2026-certificat.bin"
+    },
+    {
       "id": "rev-2025-or",
       "title": "Ordre de réparation — révision + distribution",
       "category": "entretien",
