@@ -1,9 +1,9 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-22",
   "car": {
     "name": "Dacia Logan II Diesel",
     "plate": "25571-A-38",
-    "km": 113959,
+    "km": 115785,
     "firstReg": "2020-09-17",
     "country": "MA",
     "currency": "MAD"
@@ -40,16 +40,42 @@
     {
       "type": "revision",
       "title": "Révision Dacia (vidange + filtres)",
-      "date": "2026-12-23",
+      "date": "2027-12-22",
       "every": 12,
-      "km": 109025,
+      "km": 125785,
       "reminders": [
         30,
         7,
         2,
         1
       ],
-      "notes": "Tous les 10 000 km ou 1 an, au premier des deux termes atteint.\nDernière révision : 23/12/2025 à 99 025 km (Sodisma Agadir, tél. 05 28 22 07 07), avec kit de distribution, kit accessoires et liquide de refroidissement : 3 148,79 DH.\n⚠ Compteur à 113 959 km le 01/12/2026 : échéance de 109 025 km dépassée de 4 934 km. Prendre rendez-vous rapidement."
+      "notes": "Tous les 10 000 km ou 1 an, au premier des deux termes atteint.\nDernière révision : 22/12/2026 à 115 785 km (Sodisma Agadir, tél. 05 28 22 07 07) : vidange huile Motrio 10W40 (4,4 L), filtre à huile, filtre à air, contrôle des niveaux : 661,57 DH.\nRévision précédente : 23/12/2025 à 99 025 km (avec kit de distribution) : 3 148,79 DH.",
+      "price": 661.57
+    },
+    {
+      "type": "autre",
+      "title": "Remplacer l’ampoule de feu stop",
+      "date": "2027-01-05",
+      "every": 0,
+      "reminders": [
+        7,
+        2,
+        1
+      ],
+      "notes": "Signalé par Sodisma le 22/12/2026 : à faire dès que possible. Un feu stop grillé est dangereux et peut valoir une amende ou un refus au contrôle technique. Pièce peu chère, quelques minutes de main-d’œuvre."
+    },
+    {
+      "type": "autre",
+      "title": "Remplacer les amortisseurs avant + arrière",
+      "date": "2027-01-22",
+      "every": 0,
+      "reminders": [
+        30,
+        7,
+        2,
+        1
+      ],
+      "notes": "Signalé par Sodisma le 22/12/2026 (115 785 km) : « à réaliser dès que possible ». Des amortisseurs usés allongent les distances de freinage et usent les pneus.\nDemander un devis (Sodisma : 05 28 22 07 07) et comparer avec un garage indépendant. Toujours changer par paire (les 2 avant, les 2 arrière)."
     },
     {
       "type": "autre",
