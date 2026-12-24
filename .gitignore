@@ -11,3 +11,7 @@ secrets.json
 _backup/
 *.bak
 voiture/email/out.json
+.vercel
+.env*
+node_modules/
+.site/

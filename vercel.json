@@ -1,21 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "echo 'Site statique, pas de build'",
-  "outputDirectory": "voiture",
+  "buildCommand": "rm -rf .site && cp -R voiture .site && rm -rf .site/seed.json .site/email .site/google-sheet .site/deploy .site/README.md",
+  "outputDirectory": ".site",
   "framework": null,
   "cleanUrls": true,
   "headers": [
     {
       "source": "/sw.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-cache"
-        }
-      ]
-    },
-    {
-      "source": "/seed.json",
       "headers": [
         {
           "key": "Cache-Control",
@@ -40,6 +31,28 @@
           "value": "application/manifest+json"
         }
       ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
     }
+  ],
+  "functions": {
+    "api/donnees.js": {
+      "includeFiles": "voiture/{seed.json,docs/index.json}",
+      "maxDuration": 30
+    }
+  },
+  "regions": [
+    "cdg1"
   ]
 }

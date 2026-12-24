@@ -37,6 +37,7 @@
     catch { return fallback; }
   }
   function save(key, value) {
+    if (key === LS_ITEMS || key === LS_CAR || key === LS_HISTORY) noter(key);
     try { localStorage.setItem(key, JSON.stringify(value)); }
     catch (e) { toast("⚠ Sauvegarde impossible (stockage plein ?)"); console.error(e); }
   }
@@ -44,6 +45,100 @@
   let items = load(LS_ITEMS, []);
   let car = load(LS_CAR, {});
   let history = load(LS_HISTORY, []);
+
+  // ---------------------------------------------------------------- partage entre appareils
+  // Chaque changement est daté, puis envoyé à /api/donnees, qui fusionne et renvoie l'état commun.
+  // Le code est celui des documents. Sans code, l'appli reste utilisable sur cet appareil seul.
+  const LS_DOCPASS = "voiture.docs.pass";
+  const LS_SUP = "voiture.supprimes.v1";
+  const LS_RELIE = "voiture.relie.v1";
+  const LS_ENVOYEES = "voiture.photos.envoyees.v1";
+  const enLigne = location.protocol !== "file:";
+  const nomDe = (x) => `${x.type}|${String(x.title || "").toLowerCase().trim()}`;
+  const nu = (x) => JSON.stringify({ ...x, m: 0 });
+  let supprimes = load(LS_SUP, {});
+  let connus = new Map(items.map((x) => [x.id, { nu: nu(x), nom: nomDe(x) }]));
+  let carConnu = nu(car);
+  let changement = 0, enCours = null, minuteur = null, etatPartage = "";
+
+  const codeActuel = () => { try { return localStorage.getItem(LS_DOCPASS); } catch { return null; } };
+  function noter(key) {
+    const t = Date.now();
+    if (key === LS_ITEMS) {
+      const ids = new Set();
+      for (const x of items) {
+        ids.add(x.id);
+        const avant = connus.get(x.id);
+        if (!avant || avant.nu !== nu(x)) x.m = t;
+        if (avant && avant.nom !== nomDe(x)) supprimes[avant.nom] = t - 1;
+      }
+      for (const [id, a] of connus) if (!ids.has(id)) supprimes[id] = supprimes[a.nom] = t - 1;
+      connus = new Map(items.map((x) => [x.id, { nu: nu(x), nom: nomDe(x) }]));
+      try { localStorage.setItem(LS_SUP, JSON.stringify(supprimes)); } catch {}
+    } else if (key === LS_CAR && nu(car) !== carConnu) { car.m = t; carConnu = nu(car); }
+    changement++;
+    clearTimeout(minuteur);
+    minuteur = setTimeout(synchroniser, 600);
+  }
+  const appel = (url, code, o = {}) => fetch(url, { cache: "no-store", ...o, headers: { ...o.headers, Authorization: "Bearer " + encodeURIComponent(code) } });
+
+  function synchroniser() {
+    if (enCours) return enCours;
+    enCours = echanger().catch(() => { etatPartage = "attente"; }).finally(() => { enCours = null; afficherPartage(); });
+    return enCours;
+  }
+  async function echanger() {
+    const code = codeActuel();
+    if (!enLigne || !code) { etatPartage = "seul"; return; }
+    for (let tour = 0; tour < 4; tour++) {
+      const n = changement;
+      const r = await appel("api/donnees", code, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items, car, history, supprimes, depart: load("voiture.seed.v1", null), premier: !load(LS_RELIE, false) && items.length > 0 }) });
+      if (r.status === 401) { etatPartage = "code"; return; }
+      if (!r.ok) throw new Error(String(r.status));
+      const d = await r.json();
+      if (n !== changement) continue; // modifié pendant l'échange : on renvoie
+      items = d.items; car = d.car; history = d.history; supprimes = d.supprimes;
+      connus = new Map(items.map((x) => [x.id, { nu: nu(x), nom: nomDe(x) }]));
+      carConnu = nu(car);
+      for (const [k, v] of [[LS_ITEMS, items], [LS_CAR, car], [LS_HISTORY, history], [LS_SUP, supprimes], [LS_RELIE, true], ["voiture.seed.v1", d.depart]])
+        localStorage.setItem(k, JSON.stringify(v));
+      etatPartage = "ok";
+      render();
+      await envoyerPhotos(code);
+      return;
+    }
+    minuteur = setTimeout(synchroniser, 1500);
+  }
+  async function envoyerPhotos(code) {
+    const faites = new Set(load(LS_ENVOYEES, []));
+    for (const pid of new Set(items.flatMap((x) => x.photos || []))) {
+      if (faites.has(pid)) continue;
+      const blob = await photoGet(pid).catch(() => null);
+      if (!blob) continue;
+      const r = await appel("api/donnees?photo=" + pid, code, { method: "PUT", body: blob });
+      if (r.ok || r.status === 413) { faites.add(pid); localStorage.setItem(LS_ENVOYEES, JSON.stringify([...faites])); }
+      if (r.status === 413) toast("Une photo est trop lourde pour être partagée");
+    }
+  }
+  async function recevoirPhoto(pid) {
+    const code = codeActuel();
+    if (!enLigne || !code) return null;
+    const r = await appel("api/donnees?photo=" + pid, code);
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    await photoPut(pid, blob).catch(() => {});
+    localStorage.setItem(LS_ENVOYEES, JSON.stringify([...new Set([...load(LS_ENVOYEES, []), pid])]));
+    return blob;
+  }
+  function afficherPartage() {
+    const seul = etatPartage === "seul" || etatPartage === "code";
+    $("#partage").hidden = !enLigne || !seul;
+    $("#partageErreur").hidden = etatPartage !== "code";
+    $("#partageEtat").textContent = { ok: "Cet appareil est relié : tes changements arrivent sur tous tes appareils.",
+      attente: "Relié, en attente du réseau. Tes changements partiront tout seuls.", code: "Le code enregistré n'est pas le bon." }[etatPartage] || "Cet appareil n'est pas encore relié.";
+    $("#btnCode").hidden = !codeActuel() || etatPartage === "code";
+  }
 
   // Photos → IndexedDB (trop lourdes pour localStorage)
   const dbP = new Promise((resolve, reject) => {
@@ -69,7 +164,7 @@
   async function photoURL(id) {
     if (urlCache.has(id)) return urlCache.get(id);
     try {
-      const blob = await photoGet(id);
+      const blob = (await photoGet(id).catch(() => null)) || (await recevoirPhoto(id));
       if (!blob) return null;
       const u = URL.createObjectURL(blob);
       urlCache.set(id, u);
@@ -569,6 +664,7 @@
   formS.onsubmit = (e) => {
     e.preventDefault();
     car = {
+      m: car.m,
       name: formS.name.value.trim(),
       plate: formS.plate.value.trim().toUpperCase(),
       km: formS.km.value ? Number(formS.km.value) : null,
@@ -620,53 +716,9 @@
     } catch (err) { console.error(err); toast("⚠ Fichier invalide"); }
   };
 
-  // Premier lancement : charger les échéances pré-remplies (seed.json), s'il y en a
-  // Données de départ (seed.json) : chargées au premier lancement, puis proposées
-  // à nouveau quand leur champ « updated » change. Les photos et les échéances
-  // ajoutées à la main sont conservées.
-  const LS_SEED = "voiture.seed.v1";
-  async function syncSeed() {
-    if (location.protocol === "file:") return;
-    let s;
-    try {
-      const r = await fetch("seed.json", { cache: "no-store" });
-      if (!r.ok) return;
-      s = await r.json();
-    } catch { return; }
-    if (!Array.isArray(s.items)) return;
-    const version = s.updated || "initial";
-    const fresh = localStorage.getItem(LS_ITEMS) === null;
-    if (!fresh && load(LS_SEED, null) === version) return;
-    save(LS_SEED, version);
-
-    if (fresh) {
-      items = s.items.map((x) => ({ id: uid(), photos: [], ...x }));
-      if (s.car && !Object.keys(car).length) car = s.car;
-    } else {
-      const when = s.updated ? ` du ${parseDate(String(s.updated).slice(0, 10)).toLocaleDateString("fr-FR")}` : "";
-      if (!confirm(`Nouvelles données disponibles (mise à jour${when}).\nLes appliquer ? Vos photos et vos échéances ajoutées à la main sont conservées.`)) return;
-      const used = new Set();
-      const merged = s.items.map((x) => {
-        const old = items.find((it) => !used.has(it.id) && it.type === x.type && it.title === x.title)
-          || items.find((it) => !used.has(it.id) && it.type === x.type && ["ct", "assurance", "revision", "vignette"].includes(x.type));
-        if (old) used.add(old.id);
-        return { id: old ? old.id : uid(), photos: old ? old.photos || [] : [], ...x };
-      });
-      const seedTitles = new Set(s.items.map((x) => x.title));
-      const custom = items.filter((it) => !used.has(it.id) && !seedTitles.has(it.title) && !it.fromSeed);
-      items = [...merged.map((x) => ({ ...x, fromSeed: true })), ...custom];
-      if (s.car) car = { ...car, ...s.car };
-      toast("Données mises à jour ✓");
-    }
-    items = items.map((x) => (s.items.some((y) => y.title === x.title) ? { ...x, fromSeed: true } : x));
-    save(LS_ITEMS, items);
-    save(LS_CAR, car);
-  }
-
   // ---------------------------------------------------------------- documents chiffrés
   // docs/index.json liste les documents ; chaque fichier .bin est chiffré (AES-256-GCM).
   // Le code est demandé une fois par appareil puis gardé dans ce navigateur.
-  const LS_DOCPASS = "voiture.docs.pass";
   let docsIndex = null, docsKey = null;
   const docUrls = new Map();
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -710,7 +762,7 @@
     let pass = null;
     try { pass = localStorage.getItem(LS_DOCPASS); } catch {}
     for (let tries = 0; tries < 3; tries++) {
-      if (!pass) pass = prompt("Code des documents (donné par Claude) :");
+      if (!pass) pass = prompt("Ton code Ma Voiture :");
       if (!pass) return false;
       pass = pass.trim();
       try {
@@ -719,6 +771,7 @@
         if (txt === "ma-voiture-ok") {
           docsKey = key;
           try { localStorage.setItem(LS_DOCPASS, pass); } catch {}
+          synchroniser();
           return true;
         }
       } catch {}
@@ -775,7 +828,32 @@
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
-  Promise.all([syncSeed(), loadDocsIndex()]).then(() => { render(); checkNotifications(); });
+  $("#partageForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const b = e.target.querySelector("button"), code = e.target.code.value.trim();
+    if (!code) return;
+    b.disabled = true;
+    if (enCours) await enCours;
+    localStorage.setItem(LS_DOCPASS, code);
+    docsKey = null;
+    await synchroniser();
+    b.disabled = false;
+    if (etatPartage === "code") { localStorage.removeItem(LS_DOCPASS); return e.target.code.select(); }
+    e.target.reset();
+    if (etatPartage === "ok") { toast("Appareil relié ✓"); checkNotifications(); }
+    else toast("Pas de réseau : réessai automatique");
+  };
+  $("#btnCode").onclick = () => {
+    const z = $("#codeVu");
+    z.hidden = !z.hidden;
+    z.textContent = z.hidden ? "" : codeActuel();
+    $("#btnCode").textContent = z.hidden ? "Voir mon code" : "Masquer mon code";
+  };
+  dlgS.addEventListener("close", () => { if (!$("#codeVu").hidden) $("#btnCode").click(); });
+  render();
+  Promise.all([loadDocsIndex(), synchroniser()]).then(() => { render(); checkNotifications(); });
   setInterval(() => { render(); checkNotifications(); }, 60 * 60 * 1000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); checkNotifications(); } });
+  setInterval(() => { if (!document.hidden) synchroniser(); }, 60 * 1000);
+  window.addEventListener("online", synchroniser);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { render(); synchroniser().then(checkNotifications); } });
 })();

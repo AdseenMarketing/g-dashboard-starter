@@ -8,7 +8,9 @@ assurance, contrôle technique, révision, vidange, pneus, crédit/LOA, papiers�
 - **Récurrence** : « ✓ Fait » repousse automatiquement à la prochaine date (assurance +1 an, CT +2 ans…).
 - **Contrôle technique calculé tout seul** à partir de la date de 1ʳᵉ mise en circulation (1er CT à 4 ans, puis tous les 2 ans).
 - **Kilométrage** : « ou à 60 000 km » avec le compteur restant.
-- 100 % local, hors ligne, aucune donnée envoyée sur Internet. Sauvegarde/restauration en JSON (photos incluses).
+- **Partagé entre les appareils** derrière le code des documents : `api/donnees.js` fusionne les changements dans un stockage Vercel Blob privé (`ma-voiture`), avec une copie par jour. Fonctionne aussi hors ligne.
+- `seed.json` n'est plus publié sur le site. Quand il change dans le dépôt, seuls les champs modifiés sont repris sur tous les appareils.
+- Sauvegarde/restauration en JSON (photos incluses).
 
 ## Les rappels sur le téléphone
 

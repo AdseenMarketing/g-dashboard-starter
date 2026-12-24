@@ -1,0 +1,7 @@
+{
+  "name": "ma-voiture",
+  "private": true,
+  "type": "commonjs",
+  "engines": { "node": ">=22" },
+  "dependencies": { "@vercel/blob": "3.0.1" }
+}

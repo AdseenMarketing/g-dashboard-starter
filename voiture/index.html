@@ -46,6 +46,18 @@
   </header>
 
   <main>
+    <section id="partage" class="partage" hidden>
+      <h2>Relier cet appareil</h2>
+      <p>Entre ton code Ma Voiture, celui de tes documents. Tu le retrouves sur un appareil déjà relié : Réglages, « Voir mon code ».</p>
+      <form id="partageForm">
+        <label for="partageCode">Code</label>
+        <div class="partage-ligne">
+          <input id="partageCode" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+          <button class="btn primary" type="submit">Relier</button>
+        </div>
+        <p id="partageErreur" class="partage-erreur" role="alert" hidden>Ce code n'est pas le bon.</p>
+      </form>
+    </section>
     <section id="banner" class="banner" hidden></section>
 
     <div class="list-head">
@@ -154,6 +166,11 @@
       <h2>Rappels sur le téléphone</h2>
       <p class="hint">Le plus fiable : <b>📅 Tout au calendrier</b>. Le fichier s'ouvre dans l'agenda du téléphone, qui envoie les notifications même si l'appli est fermée.</p>
       <button type="button" class="btn" id="btnNotif">🔔 Activer aussi les notifications de l'appli</button>
+
+      <h2>Mes appareils</h2>
+      <p class="hint" id="partageEtat"></p>
+      <button type="button" class="btn" id="btnCode" hidden>Voir mon code</button>
+      <p class="code-vu" id="codeVu" hidden></p>
 
       <h2>Sauvegarde</h2>
       <div class="row">
