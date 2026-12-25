@@ -311,7 +311,7 @@
     $("#carKm").textContent = car.km ? `${Number(car.km).toLocaleString("fr-FR")} km` : "Ajouter le km";
     const sub = $("#carSub");
     sub.hidden = !!(car.name || car.plate);
-    sub.textContent = "Touchez ⚙︎ pour renseigner votre véhicule";
+    sub.textContent = "Ouvrez Réglages pour renseigner votre véhicule";
     document.querySelectorAll("[data-sort]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.sort === sortMode)));
 
     const sorted = sortItems(items);
@@ -361,6 +361,13 @@
     $("#statLate").textContent = late;
     $("#statSoon").textContent = soon;
     $("#statOk").textContent = ok;
+    const ls = $("#listSub");
+    if (ls) {
+      const nx = sorted[0];
+      ls.textContent = nx
+        ? `${sorted.length} échéance${sorted.length > 1 ? "s" : ""} · prochaine : ${nx.title}, ${relative(daysUntil(dueDate(nx))).toLowerCase()}`
+        : "";
+    }
 
     const b = $("#banner");
     const first = sorted[0];
@@ -394,6 +401,16 @@
       container.appendChild(d);
     }
   }
+
+  // Raccourci clavier (PC) : N = nouvelle échéance
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "n" && e.key !== "N") return;
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    e.preventDefault();
+    $("#btnAdd").click();
+  });
 
   // ---------------------------------------------------------------- actions
   function markDone(id) {
