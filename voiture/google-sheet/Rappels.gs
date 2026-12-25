@@ -142,11 +142,11 @@ function html(liste, kmActuel, tz, sheetUrl) {
   }).join('');
 
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"></head>
-<body style="margin:0;padding:0;background:#f3f6f5;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f6f5;"><tr><td align="center" style="padding:24px 12px;">
+<body style="margin:0;padding:0;background:#f4f4f1;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f1;"><tr><td align="center" style="padding:24px 12px;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-    <tr><td style="background:#0f766e;background-image:linear-gradient(160deg,#0f766e,#134e4a 55%,#0b2b28);border-radius:24px;padding:24px 22px;${font}">
-      <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#a7d8cf;">Ma voiture · rappel</div>
+    <tr><td style="background:#101115;border-radius:24px;padding:24px 22px;${font}">
+      <div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#c6f135;">Ma voiture · rappel</div>
       <div style="font-size:24px;font-weight:800;color:#ffffff;margin:4px 0 12px;letter-spacing:-.01em;">${retards ? (retards > 1 ? `${retards} échéances en retard` : '1 échéance en retard') : `${liste.length > 1 ? liste.length + ' échéances arrivent' : 'Une échéance arrive'}`}</div>
       <span style="display:inline-block;background:#ffffff;color:#111111;font:700 13px/1 Menlo,Consolas,monospace;letter-spacing:.06em;border-radius:6px;padding:6px 10px;">25571-A-38</span>
       <span style="display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);color:#ffffff;font-size:13px;font-weight:600;border-radius:999px;padding:5px 11px;margin-left:6px;">${nombre(kmActuel)} km</span>
@@ -154,7 +154,7 @@ function html(liste, kmActuel, tz, sheetUrl) {
     <tr><td style="height:16px;font-size:0;">&nbsp;</td></tr>
     ${cartes}
     <tr><td align="center" style="padding:8px 0 4px;">
-      <a href="${APP_URL}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;font:700 15px/1 -apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:15px 26px;border-radius:14px;">Ouvrir Ma Voiture</a>
+      <a href="${APP_URL}" style="display:inline-block;background:#c6f135;color:#101115;text-decoration:none;font:700 15px/1 -apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:15px 26px;border-radius:14px;">Ouvrir Ma Voiture</a>
     </td></tr>
     <tr><td align="center" style="padding:14px 8px 0;${font}font-size:12px;color:#6b7a76;line-height:1.6;">
       C'est fait ? Dis-le à Claude (ex. « révision faite à 115 000 km ») pour mettre à jour la prochaine date.<br>
