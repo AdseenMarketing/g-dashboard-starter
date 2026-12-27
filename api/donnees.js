@@ -137,6 +137,20 @@ function valide(r) {
 }
 
 // ------------------------------------------------------------------ stockage
+// Ce que le dépôt a publié ne peut pas être effacé par un appareil resté sur d'anciennes données :
+// le kilométrage ne recule jamais, et une échéance unique (CT, assurance, révision, vignette) dont le
+// dépôt donne une date plus lointaine reprend les valeurs du dépôt, sauf modification faite après.
+function planchers(etat, seed) {
+  const km = Number(seed.car?.km) || 0;
+  if (km > (Number(etat.car.km) || 0)) etat.car.km = km;
+  const publie = Date.parse(seed.updated) || 0;
+  for (const x of seed.items) {
+    if (!UNIQUES.includes(x.type)) continue;
+    const ici = trouver(etat.items, x);
+    if (!ici || ici.m > publie || !(String(x.date) > String(ici.date || ""))) continue;
+    for (const c of CHAMPS) ici[c] = x[c];
+  }
+}
 async function charger() {
   const r = await get(ETAT, { access: "private", useCache: false });
   if (!r) return { etat: null, etag: null };
@@ -151,6 +165,7 @@ async function synchroniser(recu) {
     const t = Date.now();
     reprendreDepart(etat, seed, t);
     if (recu) fusionner(etat, recu, t);
+    planchers(etat, seed);
     if (lu && isDeepStrictEqual(lu, JSON.parse(JSON.stringify(etat)))) return etat;
     const texte = JSON.stringify(etat);
     try {
