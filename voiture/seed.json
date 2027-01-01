@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22",
+  "updated": "2027-01-01",
   "car": {
     "name": "Dacia Logan II Diesel",
     "plate": "25571-A-38",
@@ -98,11 +98,14 @@
       "price": 700,
       "reminders": [
         30,
+        23,
+        16,
+        9,
         7,
         2,
         1
       ],
-      "notes": "Puissance fiscale 6 CV, diesel : 700 DH. Payée le 27/01/2026 pour 2026.\nÀ payer en janvier : en ligne, auprès d'une banque ou de l'administration fiscale."
+      "notes": "Puissance fiscale 6 CV, diesel : 700 DH. Payée le 27/01/2026 pour 2026.\nPayable dès le 1er janvier et jusqu'au 31 janvier : en ligne, auprès d'une banque ou de l'administration fiscale. Rappel chaque semaine pendant le mois."
     },
     {
       "type": "batterie",

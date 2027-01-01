@@ -14,6 +14,8 @@
 const EMAIL = 'yannroger123@gmail.com';
 const APP_URL = 'https://g-dashboard-starter.vercel.app';   // adresse de l'appli Ma Voiture
 const RAPPELS = [30, 7, 2, 1];          // jours avant l'échéance
+// Vignette : payable dès le 1er janvier, tout le mois → rappel chaque semaine à partir du 1er
+const RAPPELS_TYPE = { vignette: [30, 23, 16, 9, 7, 2, 1] };
 const RECAP_RETARDS = true;             // récapitulatif des retards le lundi
 const HEURE = 7;                        // heure d'envoi (fuseau du Sheet)
 
@@ -70,7 +72,7 @@ function selectionner(rows, kmActuel, auj, tz, test, lundi) {
     const n = Math.round((d - auj) / 86400000);
     const kmDepasse = km && kmActuel ? kmActuel - Number(km) : null;
     const enRetard = n < 0 || (kmDepasse !== null && kmDepasse >= 0);
-    const garder = test ? (enRetard || n <= 30) : (RAPPELS.includes(n) || (enRetard && lundi && RECAP_RETARDS));
+    const garder = test ? (enRetard || n <= 30) : ((RAPPELS_TYPE[String(type).trim()] || RAPPELS).includes(n) || (enRetard && lundi && RECAP_RETARDS));
     if (garder) liste.push({ titre, type: String(type).trim(), d, n, km, kmDepasse, enRetard, montant, notes });
   });
   // Du plus urgent au moins urgent (un kilométrage dépassé compte comme « maintenant »)
@@ -81,6 +83,7 @@ function selectionner(rows, kmActuel, auj, tz, test, lundi) {
 function quand(e) {
   if (e.kmDepasse !== null && e.kmDepasse >= 0) return 'Km dépassé';
   if (e.n < 0) return `En retard de ${-e.n} j`;
+  if (e.type === 'vignette' && e.n > 1) return `À payer avant le ${Utilities.formatDate(e.d, 'Africa/Casablanca', 'dd/MM/yyyy')}`;
   if (e.n === 0) return "Aujourd'hui";
   if (e.n === 1) return 'Demain';
   if (e.n === 30) return 'Dans 1 mois';
